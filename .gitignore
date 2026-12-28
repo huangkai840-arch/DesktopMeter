@@ -1,0 +1,20 @@
+# Build output
+*.exe
+*.dll
+*.pdb
+*.ico
+*.zip
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local settings and test artifacts
+*.ini
+*.csv
+*.log
+/*.png
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,198 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace HardwarePanel
+{
+    internal sealed class TrafficColumn
+    {
+        readonly bool down;
+        readonly TrafficHistory history;
+        readonly TextBlock number,unit,totalLabel,total;
+        readonly Spark chart;
+        bool bits;
+        internal readonly Grid Body;
+        internal TrafficColumn(TrafficHistory data,bool download)
+        {
+            history=data;down=download;
+            var c=down?U.Teal:U.Lilac;
+            Body=U.Grid();U.Rows(Body,22,39,39,24);
+            var title=U.Stack(true,U.Icon(down?"rx":"tx",c,16,2.45),U.Pad(U.T(down?"下载速度":"上传速度",12.5,c,true),5));
+            U.Place(Body,title);
+            number=U.T("—",31,U.White,true,true);
+            unit=U.T("",13,U.Text,true,true);
+            var rate=U.Stack(true,number,U.Pad(unit,6,10));
+            var fit=new Viewbox { StretchDirection=StretchDirection.DownOnly,Stretch=Stretch.Uniform,Child=rate,
+                HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center };
+            U.Place(Body,fit,0,1);
+            chart=U.Place(Body,new Spark(history,down,c),0,2);
+            totalLabel=U.T("本次累计",11.5,U.Muted); total=U.T("—",12,U.Text,true,true);
+            var totals=U.Place(Body,U.Pad(U.Stack(true,totalLabel,U.Pad(total,7)),0,3),0,3);
+            totals.ToolTip="本次启动以来的"+(down?"下载":"上传")+"流量，退出时清零";
+            chart.Highlight=Highlight;
+            Body.VerticalAlignment=VerticalAlignment.Center;
+        }
+        void Highlight(NetFrame frame)
+        {
+            var latest=history.Current;
+            if(latest==null)return;
+            totalLabel.FontFamily=frame!=null?U.Number:U.Body;
+            totalLabel.Text=frame!=null?frame.Time.ToString("HH:mm:ss"):"本次累计";
+            total.Text=frame!=null?RateLabel.Rate(down?frame.Down:frame.Up,bits).ToString():
+                RateLabel.Bytes(down?latest.Downloaded:latest.Uploaded);
+        }
+        internal void Draw(bool inBits)
+        {
+            bits=inBits;
+            var f=history.Current;
+            if(f==null)return;
+            var label=RateLabel.Rate(down?f.Down:f.Up,bits);
+            number.Text=label.Value;unit.Text=label.Unit;
+            chart.Refresh();
+        }
+    }
+
+    internal sealed class ResourceRow
+    {
+        internal readonly Grid Body;
+        readonly bool cpu;
+        readonly TextBlock usage,temp,rpm;
+        readonly Border fill;
+        internal ResourceRow(bool isCpu)
+        {
+            cpu=isCpu;
+            var color=cpu?U.Teal:U.Lilac;
+            Body=U.Grid(61,42,-1,61,104);
+            U.Place(Body,U.Stack(true,U.Icon(cpu?"chip":"gpu",color,17),U.Pad(U.T(cpu?"CPU":"GPU",13.5,U.White,true,true),8)));
+            usage=U.Place(Body,U.Right(U.T("—",13.5,U.Text,true,true)),1);
+            fill=U.Box(null,color,2.5);fill.HorizontalAlignment=HorizontalAlignment.Left;fill.Width=0;
+            var track=U.Pad(U.Box(fill,U.Track,2.5),10,0,4);
+            track.Height=5;track.VerticalAlignment=VerticalAlignment.Center;
+            U.Place(Body,track,2);
+            track.SizeChanged+=delegate{fill.Width=track.ActualWidth*fraction;};
+            temp=U.Place(Body,U.Right(U.T("—",14,U.White,true,true)),3);
+            rpm=U.T("—",13.5,U.White,true,true);
+            U.Place(Body,U.Right(U.Stack(true,U.Icon("fan",U.Muted,15.5),U.Pad(rpm,5),U.Pad(U.T("RPM",10.5,U.Muted,true,true),4,2))),4);
+        }
+        double fraction;
+        internal void Draw(Sample s,Machine machine)
+        {
+            double? load=cpu?s.CpuLoad:s.GpuLoad,heat=cpu?s.CpuTemp:s.GpuTemp;
+            usage.Text=RateLabel.Numeric(load,"%");fraction=Math.Max(0,Math.Min(1,load.GetValueOrDefault()/100.0));
+            fill.Width=((Border)fill.Parent).ActualWidth*fraction;
+            temp.Text=RateLabel.Numeric(heat,"°C");temp.Foreground=heat>=95?U.Amber:U.White;
+            rpm.Text=RateLabel.Numeric(cpu?s.CpuRpm:s.GpuRpm,"","#,##0");
+            string hardware=cpu?machine.Processor+"  ·  "+RateLabel.Numeric(s.CpuGHz," GHz","0.00"):
+                s.Card+"  ·  "+RateLabel.Numeric(s.GpuMHz," MHz")+"  ·  "+RateLabel.Numeric(s.Watts," W","0.0");
+            Body.ToolTip=hardware+"\n使用率    温度    风扇转速\n"+(cpu?s.EcStatus:s.GpuStatus+"\n"+s.EcStatus);
+        }
+    }
+
+    internal class Widget
+    {
+        internal const int Width=362,Height=304,StripWidth=288,StripHeight=42;
+        internal readonly Border Full,Strip;
+        internal readonly TrafficHistory History=new TrafficHistory();
+        internal readonly Machine Machine=new Machine();
+        internal readonly Button Pin,Mode,More,Exit,Expand;
+        internal readonly ResourceRow Cpu,Gpu;
+        readonly TrafficColumn download,upload;
+        readonly TextBlock link,ram,vram,hz,thinDown,thinUp;
+        readonly Ellipse dot;
+        readonly LinearGradientBrush surface;
+        internal bool Bits;
+        internal Sample LastSample;
+        internal Widget(Action pin,Action toggle,Action menu,Action exit)
+        {
+            surface=new LinearGradientBrush(Color.FromRgb(22,32,46),Color.FromRgb(13,20,31),87);
+            var root=U.Grid();U.Rows(root,44,1,139,1,77,1,39);
+            Full=U.Box(root,surface,16,0,0,U.Track);
+            Full.Width=Width;Full.Height=Height;
+            var head=U.Place(root,U.Pad(U.Grid(0,-1,0),16,0,9));
+            U.Place(head,U.Stack(true,U.Mark(21),U.Pad(U.T("桌面监控",14,U.White,true),8)));
+            link=U.T("连接中",11.5,U.Muted);
+            dot=U.Dot(U.Muted,6);
+            var network=U.Grid(0,-1);
+            U.Place(network,dot);
+            U.Place(network,U.Pad(link,6),1);
+            U.Place(head,U.Pad(network,14,0,4),1);
+            Pin=U.Btn(U.Icon("pin",U.Teal,16.5),"切换置顶",pin,28,28);
+            Mode=U.Btn(U.Icon("fold",U.Text,16),"收起为网速条   Ctrl+M",toggle,28,28);
+            More=U.Btn(U.Icon("menu",U.Text,18,3.1),"网速单位、透明度和托盘选项",menu,28,28);
+            Exit=U.Btn(U.Icon("close",U.Text,16),"退出桌面监控",exit,28,28,null,U.RedButton);
+            U.Place(head,U.Stack(true,Pin,Mode,More,Exit),2);
+            U.Place(root,U.Pad(U.RuleH(),15,0,15),0,1);
+            var rates=U.Place(root,U.Pad(U.Grid(-1,34,-1),18,0,18),0,2);
+            download=new TrafficColumn(History,true);upload=new TrafficColumn(History,false);
+            U.Place(rates,download.Body);
+            U.Place(rates,U.RuleV(108),1);
+            U.Place(rates,upload.Body,2);
+            U.Place(root,U.Pad(U.RuleH(),15,0,15),0,3);
+            var metrics=U.Place(root,U.Pad(U.Grid(),17,4,17,4),0,4);
+            U.Rows(metrics,-1,-1);
+            Cpu=new ResourceRow(true);Gpu=new ResourceRow(false);
+            U.Place(metrics,Cpu.Body);U.Place(metrics,Gpu.Body,0,1);
+            U.Place(root,U.Pad(U.RuleH(),15,0,15),0,5);
+            var footer=U.Place(root,U.Pad(U.Grid(-1,1,-1,1,-1),8,0,8),0,6);
+            ram=U.T("—",13,U.White,true,true);vram=U.T("—",13,U.White,true,true);
+            hz=U.T("—",13,U.White,true,true);
+            U.Place(footer,U.Center(U.Stack(true,U.Label("ram","内存",U.Muted,11.5,15),U.Pad(ram,6))));
+            U.Place(footer,U.RuleV(13),1);
+            U.Place(footer,U.Center(U.Stack(true,U.Label("layers","显存",U.Muted,11.5,15),U.Pad(vram,6))),2);
+            U.Place(footer,U.RuleV(13),3);
+            U.Place(footer,U.Center(U.Stack(true,U.Icon("display",U.Muted,15),U.Pad(hz,7))),4);
+
+            var bar=U.Pad(U.Grid(-1,1,-1,29),7,0,5);
+            Strip=U.Box(bar,surface,13,0,0,U.Track);
+            Strip.Width=StripWidth;Strip.Height=StripHeight;
+            thinDown=U.T("—",14.5,U.White,true,true);thinUp=U.T("—",14.5,U.White,true,true);
+            U.Place(bar,U.Center(U.Stack(true,U.Icon("rx",U.Teal,17,2.55),U.Pad(thinDown,5))));
+            U.Place(bar,U.RuleV(16),1);
+            U.Place(bar,U.Center(U.Stack(true,U.Icon("tx",U.Lilac,17,2.55),U.Pad(thinUp,5))),2);
+            Expand=U.Place(bar,U.Btn(U.Icon("unfold",U.Text,16.5),"展开桌面监控   Ctrl+M",toggle,27,28,U.Soft),3);
+        }
+        internal void Appearance(bool pinned,double opacity,bool bits)
+        {
+            surface.Opacity=opacity;
+            Pin.Content=U.Icon("pin",pinned?U.Teal:U.Muted,16.5,pinned?2.1:1.7);
+            Pin.Background=pinned?U.Faint(U.Teal,23):Brushes.Transparent;
+            Pin.ToolTip=pinned?"取消置顶   Ctrl+T":"窗口置顶   Ctrl+T";
+            AutomationProperties.SetName(Pin,(string)Pin.ToolTip);
+            Bits=bits;
+            PaintNetwork();
+        }
+        internal void Accept(NetFrame frame)
+        {
+            History.Add(frame);
+            PaintNetwork();
+        }
+        internal void PaintNetwork()
+        {
+            var f=History.Current;
+            if(f==null)return;
+            dot.Fill=f.Connected?U.Good:U.Amber;
+            link.Text=f.Link;
+            link.ToolTip=f.Description+"\n网速取自本机网卡的实时收发流量";
+            download.Draw(Bits);upload.Draw(Bits);
+            thinDown.Text=RateLabel.Rate(f.Down,Bits).ToString();
+            thinUp.Text=RateLabel.Rate(f.Up,Bits).ToString();
+            Strip.ToolTip=f.Link+"   ·   下载 "+thinDown.Text+"    上传 "+thinUp.Text+
+                "\n本次下载 "+RateLabel.Bytes(f.Downloaded)+"    本次上传 "+RateLabel.Bytes(f.Uploaded)+"\n双击展开，右键设置";
+        }
+        internal void Accept(Sample s)
+        {
+            LastSample=s;
+            Cpu.Draw(s,Machine);Gpu.Draw(s,Machine);
+            ram.Text=RateLabel.Numeric(s.RamPct,"%");
+            vram.Text=RateLabel.Numeric(s.VramPct,"%");
+            hz.Text=s.Hz>0?s.Hz+" Hz":"—";
+            ram.ToolTip="内存  "+RateLabel.Numeric(s.RamUsed,"","0.0")+" / "+RateLabel.Numeric(s.RamTotal," GB","0.0");
+            vram.ToolTip="显存  "+RateLabel.Numeric(s.VramUsed,"","0.0")+" / "+RateLabel.Numeric(s.VramTotal," GB","0.0");
+            hz.ToolTip=s.Hz>0?"主屏  "+s.Width+" × "+s.Height+"   "+s.Hz+" Hz":"主屏刷新率不可用";
+        }
+    }
+}
