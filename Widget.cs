@@ -88,7 +88,9 @@ namespace HardwarePanel
             rpm.Text=RateLabel.Numeric(cpu?s.CpuRpm:s.GpuRpm,"","#,##0");
             string hardware=cpu?machine.Processor+"  ·  "+RateLabel.Numeric(s.CpuGHz," GHz","0.00"):
                 s.Card+"  ·  "+RateLabel.Numeric(s.GpuMHz," MHz")+"  ·  "+RateLabel.Numeric(s.Watts," W","0.0");
-            Body.ToolTip=hardware+"\n使用率    温度    风扇转速\n"+(cpu?s.EcStatus:s.GpuStatus+"\n"+s.EcStatus);
+            int slot=cpu?0:2;
+            Body.ToolTip=hardware+"\n"+machine.Mainboard+"\n"+(s.Sensors==null?(cpu?s.EcStatus:s.GpuStatus):
+                "温度   "+s.Sensors.Describe(slot)+"\n风扇   "+s.Sensors.Describe(slot+1)+"\nCtrl + S   主板与传感器");
         }
     }
 
@@ -122,7 +124,7 @@ namespace HardwarePanel
             U.Place(head,U.Pad(network,14,0,4),1);
             Pin=U.Btn(U.Icon("pin",U.Teal,16.5),"切换置顶",pin,28,28);
             Mode=U.Btn(U.Icon("fold",U.Text,16),"收起为网速条   Ctrl+M",toggle,28,28);
-            More=U.Btn(U.Icon("menu",U.Text,18,3.1),"网速单位、透明度和托盘选项",menu,28,28);
+            More=U.Btn(U.Icon("menu",U.Text,18,3.1),"主板与传感器、屏幕位置和显示选项",menu,28,28);
             Exit=U.Btn(U.Icon("close",U.Text,16),"退出桌面监控",exit,28,28,null,U.RedButton);
             U.Place(head,U.Stack(true,Pin,Mode,More,Exit),2);
             U.Place(root,U.Pad(U.RuleH(),15,0,15),0,1);

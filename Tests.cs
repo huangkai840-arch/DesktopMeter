@@ -31,6 +31,7 @@ namespace HardwarePanel
         static void Validate()
         {
             NetworkTests.Run();
+            SensorTests.Check();
             Check(RateLabel.Rate(0,false).ToString()=="0 B/s","idle");
             Check(RateLabel.Rate(1024,false).ToString()=="1.00 KB/s","KB/s");
             Check(RateLabel.Rate(1048576,false).ToString()=="1.00 MB/s","MB/s");
@@ -76,6 +77,9 @@ namespace HardwarePanel
                             RateLabel.Rate(frame.Down,false),RateLabel.Rate(frame.Up,false),frame.Downloaded,frame.Uploaded);
                 }
                 var s=widget.LastSample;
+                Check(s.Sensors!=null,"sensor detection");
+                SensorTests.Render(s,"sensors-real");
+                Console.WriteLine("Sources: {0}",string.Join(", ",s.Sensors.Selected.Select(r=>r==null?"-":r.Source)));
                 Console.WriteLine("CPU {0} C, {1} RPM / GPU {2} C, {3} RPM / {4} Hz / {5} valid intervals",
                     s.CpuTemp,s.CpuRpm,s.GpuTemp,s.GpuRpm,s.Hz,frames);
             }
@@ -160,6 +164,7 @@ namespace HardwarePanel
                 var app=new Application();
                 Validate();
                 DisplayTests.CheckLayouts();
+                if(args.Length!=0 && args[0]=="sensors"){SensorTests.Preview();return 0;}
                 if(args.Length!=0 && args[0]=="screens")return DisplayTests.Run();
                 if(args.Length!=0 && args[0]=="live")return Live(app);
                 Render(args.Length>0?Math.Max(3,Math.Min(180,int.Parse(args[0]))):15);

@@ -12,6 +12,7 @@ namespace HardwarePanel
     internal sealed class Preferences
     {
         internal bool Pinned=true,Compact,Bits;
+        internal readonly string[] SensorKeys=new string[4];
         internal double Left=double.NaN,Top=double.NaN;
         internal int Opacity=100;
         internal int Target=Displays.Auto;
@@ -41,6 +42,9 @@ namespace HardwarePanel
                     string[] parts=line.Split('=');
                     if(parts.Length!=2)continue;
                     string value=parts[1];
+                    if(parts[0].Length==7 && parts[0].StartsWith("sensor") && parts[0][6]>='0' && parts[0][6]<='3' &&
+                        System.Text.RegularExpressions.Regex.IsMatch(value,"^[0-9A-F]{32}$"))
+                        SensorKeys[parts[0][6]-'0']=value;
                     switch(parts[0])
                     {
                         case "x": Left=Coordinate(value);break;
@@ -71,6 +75,7 @@ namespace HardwarePanel
                     "y="+Top.ToString("0.##",CultureInfo.InvariantCulture),
                     "top="+(Pinned?"1":"0"),"strip="+(Compact?"1":"0"),"bits="+(Bits?"1":"0"),
                     "screen="+Target.ToString(CultureInfo.InvariantCulture),
+                    "sensor0="+SensorKeys[0],"sensor1="+SensorKeys[1],"sensor2="+SensorKeys[2],"sensor3="+SensorKeys[3],
                     "dockX="+DockX.ToString("0.##",CultureInfo.InvariantCulture),
                     "dockY="+DockY.ToString("0.##",CultureInfo.InvariantCulture),
                     "opacity="+Opacity.ToString(CultureInfo.InvariantCulture)});
@@ -82,9 +87,34 @@ namespace HardwarePanel
     {
         readonly Popup flyout=new Popup {AllowsTransparency=true,StaysOpen=false};
         readonly PanelWindow owner;
+        SensorPanel sensors;
         StackPanel content;
-        internal OptionMenu(PanelWindow host){owner=host;}
+        internal OptionMenu(PanelWindow host){owner=host;flyout.Closed+=delegate{sensors=null;};}
         internal void Dismiss(){flyout.IsOpen=false;}
+        internal void RefreshSensors()
+        {
+            if(flyout.IsOpen && sensors!=null)sensors.Refresh(owner.View.LastSample);
+        }
+        internal void OpenSensors(){SensorsPage(-1);}
+        void SensorsPage(int slot)
+        {
+            var previous=owner.View.LastSample;
+            sensors=new SensorPanel(owner.Options,SensorsPage,owner.SetSensor,Dismiss);
+            var panel=sensors.Build(previous,owner.View.Machine.Mainboard,slot);
+            panel.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){
+                if(e.Key==Key.Escape){e.Handled=true;if(slot>=0)OpenSensors();else Dismiss();}
+            };
+            panel.Measure(new Size(panel.Width,double.PositiveInfinity));
+            double limit=Math.Max(180,owner.WorkingArea().Height-32);
+            if(panel.DesiredSize.Height>limit)
+                flyout.Child=new ScrollViewer{Content=panel,Height=limit,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            else flyout.Child=panel;
+            flyout.PlacementTarget=owner;
+            flyout.Placement=PlacementMode.Bottom;
+            flyout.HorizontalOffset=0;flyout.VerticalOffset=4;
+            flyout.IsOpen=true;
+            panel.Focusable=true;panel.Focus();
+        }
         void Item(string icon,string name,string shortcut,Action action,bool selected=false)
         {
             var row=U.Grid(26,-1,0);row.Width=194;
@@ -114,6 +144,7 @@ namespace HardwarePanel
             content=U.Stack(false);
             Item(options.Compact?"full":"fold",options.Compact?"展开完整面板":"切换到网速条","Ctrl+M",owner.ToggleMode);
             Item("pin",options.Pinned?"已置顶 · 点击取消":"窗口置顶","Ctrl+T",owner.TogglePin,options.Pinned);
+            Item("chip","主板与传感器","Ctrl+S",owner.OpenSensors);
             Line();
             int target=options.Target;
             var current=Displays.Requested(screens,target);

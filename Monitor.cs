@@ -10,11 +10,14 @@ namespace HardwarePanel
         readonly Machine machine;
         readonly Nvidia nvidia = new Nvidia();
         readonly BoardSensors board;
+        readonly SensorSources sources;
+        readonly Preferences prefs;
         IntPtr query,counter;
         ulong prevIdle,prevKernel,prevUser;
-        internal Monitor(Machine m)
+        internal Monitor(Machine m,Preferences options=null)
         {
             machine=m; board=new BoardSensors(m);
+            prefs=options;sources=new SensorSources(m);
             try
             {
                 if(Native.PdhOpenQuery(null,IntPtr.Zero,out query)==0 &&
@@ -61,6 +64,7 @@ namespace HardwarePanel
             }
             nvidia.ReadInto(s);
             try {board.ReadInto(s);} catch {s.EcStatus="机械革命传感器暂不可用";}
+            sources.Apply(s,prefs);
 
             return s;
         }

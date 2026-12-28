@@ -16,6 +16,8 @@ namespace HardwarePanel
             Watts, RamUsed, RamTotal, VramUsed, VramTotal;
         internal int Width, Height, Hz;
         internal bool EcGpu;
+        internal SensorMap Sensors;
+        internal double? NvidiaFan;
         internal string EcStatus = "等待读取", GpuStatus = "等待读取", Card, Driver;
         internal double? RamPct { get { return RamTotal > 0 ? 100 * RamUsed / RamTotal : null; } }
         internal double? VramPct { get { return VramTotal > 0 ? 100 * VramUsed / VramTotal : null; } }
@@ -23,7 +25,17 @@ namespace HardwarePanel
 
     internal class Machine
     {
-        internal readonly string Oem, Board, Model, Processor;
+        internal readonly string Oem, Board, Model, Processor, BoardMaker;
+        internal string Mainboard
+        {
+            get
+            {
+                string brand=string.IsNullOrWhiteSpace(BoardMaker)?Oem:BoardMaker;
+                string board=Regex.IsMatch(Board,@"^(?:Default string|To be filled by O\.E\.M\.|Base Board Product Name|Not Applicable|Unknown)?$",RegexOptions.IgnoreCase)?Model:Board;
+                string label=(brand+"  "+board).Trim();
+                return label.Length==0?"未报告主板型号":label;
+            }
+        }
         internal readonly double BaseHz;
         internal bool Matched { get { return Oem == "MECHREVO" && Board == "GM7MG7M"; } }
         static string Get(string key, string field, string fallback)
@@ -35,6 +47,7 @@ namespace HardwarePanel
         {
             const string bios = @"HARDWARE\DESCRIPTION\System\BIOS", cpu = @"HARDWARE\DESCRIPTION\System\CentralProcessor\0";
             Oem = Get(bios,"SystemManufacturer","");
+            BoardMaker = Get(bios,"BaseBoardManufacturer","");
             Board = Get(bios,"BaseBoardProduct","");
             Model = Get(bios,"SystemProductName",Board);
             string raw = Get(cpu,"ProcessorNameString","处理器").Split('@')[0].Replace("(R)","").Replace("(TM)","").Replace(" CPU","").Trim();
@@ -122,7 +135,7 @@ namespace HardwarePanel
         }
         internal void ReadInto(Sample s)
         {
-            if(!supported){s.EcStatus="此主板未适配机械革命温度和风扇接口";return;}
+            if(!supported){s.EcStatus="";return;}
             // The OEM handle requires both access flags even for its read-only sensor request.
             using(var h=CreateFile(@"\\.\ACPIDriver",0xC0000000,3,IntPtr.Zero,3,0,IntPtr.Zero))
             {
@@ -164,6 +177,9 @@ namespace HardwarePanel
         [DllImport(Lib)] static extern int nvmlDeviceGetMemoryInfo(IntPtr d,out Memory memory);
         [DllImport(Lib)] static extern int nvmlDeviceGetClockInfo(IntPtr d,uint domain,out uint clock);
         [DllImport(Lib)] static extern int nvmlDeviceGetPowerUsage(IntPtr d,out uint milliwatts);
+        [StructLayout(LayoutKind.Sequential)] struct FanInfo { internal uint Version,Index,Speed; }
+        [DllImport(Lib)] static extern int nvmlDeviceGetFanSpeedRPM(IntPtr d,ref FanInfo fan);
+        bool rpmApi=true;
         IntPtr device;
         bool active;
         long nextAttempt;
@@ -191,12 +207,20 @@ namespace HardwarePanel
                     {s.VramTotal=m.Total/Native.GiB;s.VramUsed=m.Used/Native.GiB;}
                     if(nvmlDeviceGetClockInfo(device,0,out v)==0 && v<20000)s.GpuMHz=v;
                     if(nvmlDeviceGetPowerUsage(device,out v)==0 && v<2000000)s.Watts=v/1000.0;
+                    if(rpmApi)
+                    {
+                        try
+                        {
+                            var fan=new FanInfo{Version=0x0100000c,Index=0};
+                            if(nvmlDeviceGetFanSpeedRPM(device,ref fan)==0 && fan.Speed<=20000)s.NvidiaFan=fan.Speed;
+                        }catch(EntryPointNotFoundException){rpmApi=false;}
+                    }
                     if(!s.GpuTemp.HasValue && !s.GpuLoad.HasValue && !s.VramUsed.HasValue)Dispose();
                 }
             }
             catch { Dispose(); }
-            s.Card=name; s.Driver=driver;
-            s.GpuStatus=device!=IntPtr.Zero?"NVIDIA NVML  ·  "+driver:"NVIDIA 驱动暂未提供监测数据";
+            s.Card=device==IntPtr.Zero?"显卡":name; s.Driver=driver;
+            s.GpuStatus=device!=IntPtr.Zero?"NVIDIA NVML  ·  "+driver:"";
         }
         public void Dispose()
         {

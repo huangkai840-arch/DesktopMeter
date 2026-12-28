@@ -10,7 +10,24 @@ Windows 桌面上的网速和硬件监控小窗。每秒查看上传、下载和
 
 ## 快速开始
 
-从本仓库的 **Releases** 下载 Windows x64 程序并双击运行，或按下方步骤自行构建。首次启动时，面板会置顶显示在主屏右下角。无需安装，退出时单击右上角的 ×。升级前请在系统托盘退出旧版本。
+从 [最新发行版](https://github.com/huangkai840-arch/DesktopMeter/releases/latest) 下载 Windows x64 程序 **DesktopMeter.exe** 并双击运行，或按下方步骤自行构建。首次启动时，面板会置顶显示在主屏右下角。无需安装，退出时单击右上角的 ×。升级前请在系统托盘退出旧版本。
+
+## v1.2.0 · 主板与传感器
+
+右键面板或网速条，选择 **主板与传感器**。也可点击小窗后按 **Ctrl + S**。这里显示主板型号、匹配结果和每一项温度、转速的来源。打开此页会展开网速条，恢复硬件采样。
+
+![传感器来源面板，型号与读数均为演示数据](docs/sensors.png)
+
+**先试自动识别。** 对已有合适驱动或固件接口的电脑，程序会尝试读取原厂数据。无需为普通网速、内存、CPU 使用率或刷新率启动传感器软件。
+
+**华硕、微星、技嘉、华擎等主板** 可通过下列任意一种本机数据源接入。具体项目由主板、BIOS、驱动和数据源实际报告的内容决定。同一芯片组下不同主板的风扇接口可能不同。
+
+1. [HWiNFO](https://www.hwinfo.com/download/) 用户可在传感器模式下启用 **Shared Memory Support**（共享内存支持），保持传感器窗口运行。DesktopMeter 只读共享内存。数据源停止发布后，过期读数会失效。
+2. [Libre Hardware Monitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) 用户可在 **Options → Remote Web Server** 中将监听地址限制到本机 **127.0.0.1**、端口设为 **8085** 并启动服务。无需开放局域网端口。DesktopMeter 仅在发现 LibreHardwareMonitor 进程时尝试读取本机 /data.json，不跟随重定向或发送凭据。若当前配置要求登录，可改用共享内存。旧版 Libre Hardware Monitor 和 Open Hardware Monitor 也可通过本机 WMI 提供读数。
+
+等几秒后再次查看 **主板与传感器**。若只有 Fan 0、Fan 1、System Fan 等未注明部件的名称，先对照厂商软件或主板手册，点击面板中的 **CPU 风扇** 或 **GPU 风扇** 选择正确的读数。温度也可单独选择。已指定的来源离线时显示「—」，重连后恢复。点 **自动识别** 可清除该项绑定。列表只显示对应类型的有效数据，不把转速百分比作为 RPM。
+
+自动匹配优先保留原厂读数。对于外部传感器，程序识别 Intel CPU Package、AMD Core (Tctl/Tdie)、GPU Core 等名称，跳过显存结温、显卡热点等不同测点。双显卡机器可逐项指定温度与风扇。手动绑定不改变 GPU 使用率的来源。
 
 ## 将监控窗口放在副屏
 
@@ -41,10 +58,14 @@ Windows 桌面上的网速和硬件监控小窗。每秒查看上传、下载和
 | 桌面窗口、网速条 | Windows x64、.NET Framework 4.8。已在 Windows 11 x64 实测 |
 | 下载、上传和流量统计 | Windows 可读取收发字节数的 Wi-Fi 或以太网网卡 |
 | 内存、CPU 使用率、主屏刷新率 | Windows 系统接口。刷新率按主屏显示模式读取，游戏 FPS 不在其中 |
-| 显卡温度、负载和显存 | NVIDIA 驱动提供的 NVML 接口。已在 RTX 3070 Laptop 上验证 |
-| CPU 温度和双风扇转速 | 目前仅适配机械革命 MECHREVO GM7MG7M 主板，依赖厂商控制台已有的 ACPI 驱动 |
+| NVIDIA 显卡 | NVML 温度、负载、显存。驱动与显卡支持时也读取第一只风扇的 RPM |
+| 机械革命 GM7MG7M | 原厂控制台 ACPI 驱动提供 CPU 温度与双风扇，显卡温度也可作为备用读数 |
+| 联想部分 Legion / 拯救者 | 固件需提供 LENOVO_GAMEZONE_DATA 温度或 LENOVO_FAN_METHOD 转速。仅带编号的风扇需手动匹配 |
+| 惠普、戴尔部分机型 | HP Instrumented BIOS 或 Dell DCIM 的 WMI 数值传感器。可能需要电脑已有的对应管理组件和权限 |
+| ASUS / MSI / GIGABYTE / ASRock 等台式机主板，其他笔记本 | 通过 HWiNFO、Libre Hardware Monitor 或兼容 WMI 接口获取温度及风扇读数 |
+| Intel / AMD 处理器，AMD Radeon / Intel Arc 等显卡 | 通过上述本机数据源读取可用温度、转速与 GPU 核心负载。显存读数仍需 NVML |
 
-无法读取的项目显示「—」。网速监测可以独立工作。不同主板的传感器布局可能不同，程序只在匹配的主板上读取固定的传感器。
+**验证范围**　实机为 Windows 11、机械革命 GM7MG7M 和 RTX 3070 Laptop。其他品牌已用模拟输入检查解析、传感器匹配和断开行为，未逐款进行实体硬件验证。请以传感器来源面板为准。未返回有效读数的项目显示「—」。只有已验证的 GM7MG7M 会使用专用 EC 读数路径。
 
 ## 常用操作
 
@@ -72,7 +93,7 @@ Windows 桌面上的网速和硬件监控小窗。每秒查看上传、下载和
 
 ## 本地数据
 
-程序不安装驱动，不修改风扇、电源或网络设置，也不添加自启动。切换目标屏幕、调整选项或移动窗口时，程序把屏幕偏好、位置、窗口模式、置顶、单位和背景不透明度写入 `%LOCALAPPDATA%\DesktopMeter\layout.ini`。关闭程序后删除这个文件即可重置偏好。
+程序不安装驱动，不修改风扇、电源或网络设置，也不添加自启动。手动传感器绑定仅保存本地标识摘要，不记录读数历史。屏幕偏好、位置、窗口模式、置顶、单位、背景不透明度和绑定配置保存在 `%LOCALAPPDATA%\DesktopMeter\layout.ini`。关闭程序后删除这个文件即可重置偏好。
 
 ## 从源码构建
 
@@ -89,11 +110,14 @@ Windows 桌面上的网速和硬件监控小窗。每秒查看上传、下载和
 .\Tests.exe 15
 .\Tests.exe live
 .\Tests.exe screens
+.\Tests.exe sensors
 ~~~
 
-第一项测试覆盖计数器、单位切换与历史记录边界，采集 15 帧并保存实机预览及边界状态截图。第二项测试以隐藏窗口验证展开、收起、隐藏、恢复和关闭流程。第三项测试读取实际屏幕列表，检查菜单和跨进程切屏，并用模拟布局验证多屏定位、拔插和坐标边界。测试设置文件放在当前目录，与日常使用的设置分开。
+第一项测试覆盖计数器、单位切换与历史记录边界，采集 15 帧并保存实机预览及边界状态截图。第二项测试以隐藏窗口验证展开、收起、隐藏、恢复和关闭流程。第三项测试读取实际屏幕列表，检查菜单和跨进程切屏，并用模拟布局验证多屏定位、拔插和坐标边界。第四项测试用模拟输入、独立共享内存和临时本机 HTTP 服务验证传感器识别、断开、绑定和面板交互。测试设置文件放在当前目录，与日常使用的设置分开。
 
 ## 技术参考
+
+可查阅 [Libre Hardware Monitor 的本机 JSON 服务](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/master/LibreHardwareMonitor.Windows.Forms/Utilities/HttpServer.cs)、[HWiNFO 共享内存说明](https://www.hwinfo.com/forum/threads/shared-memory-support.18/)、[联想 Gamezone 接口](https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html) 和 [HP WMI 传感器单位](https://github.com/torvalds/linux/blob/master/drivers/hwmon/hp-wmi-sensors.c)。第三方传感器软件需单独运行并遵守各自许可。
 
 显卡状态通过 [NVIDIA NVML 设备查询](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) 读取。主板传感器的适配参考了 [ecwatch 的 Windows 驱动读取接口](https://github.com/monaican/ecwatch/blob/main/main_windows.go) 和 [Uniwill 传感器定义](https://github.com/Wer-Wolf/uniwill-laptop/blob/master/uniwill-acpi.c)。本仓库不包含厂商驱动或第三方二进制库。
 

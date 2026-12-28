@@ -85,6 +85,7 @@ namespace HardwarePanel
             if(e.Key==Key.M)ToggleMode();
             else if(e.Key==Key.T)TogglePin();
             else if(e.Key==Key.H)HideToTray();
+            else if(e.Key==Key.S)OpenSensors();
             else if(e.Key==Key.D1 || e.Key==Key.NumPad1)MoveTo(Displays.Primary);
             else if(e.Key==Key.D2 || e.Key==Key.NumPad2)MoveTo(Displays.Secondary);
             else return;
@@ -101,6 +102,21 @@ namespace HardwarePanel
             Options.Save();
         }
         internal void TogglePin(){Options.Pinned=!Options.Pinned;ApplyStyle();Save();}
+        internal void SetSensor(int slot,string key)
+        {
+            Options.SensorKeys[slot]=key;
+            Save();
+            if(View.LastSample!=null && View.LastSample.Sensors!=null)
+            {
+                View.LastSample.Sensors.Resolve(View.LastSample,Options);
+                View.Accept(View.LastSample);
+            }
+        }
+        internal void OpenSensors()
+        {
+            if(Options.Compact)ToggleMode();
+            menu.OpenSensors();
+        }
         internal void SetBits(bool bits){Options.Bits=bits;ApplyStyle();UpdateTray();Save();}
         internal void SetOpacity(int percent){Options.Opacity=percent;ApplyStyle();Save();}
         void SetView()
@@ -252,7 +268,10 @@ namespace HardwarePanel
             {
                 long now=(long)Native.GetTickCount64();
                 if(hardwareActive && View.LastSample!=null && now-View.LastSample.Millis>6500 && View.LastSample.Millis>0)
+                {
                     View.Accept(new Sample{EcStatus="等待硬件更新",GpuStatus="等待硬件更新"});
+                    menu.RefreshSensors();
+                }
                 var f=View.History.Current;
                 if(f!=null && now-f.Millis>5000)
                 {
@@ -288,7 +307,7 @@ namespace HardwarePanel
                 int session=hardwareSession;
                 try
                 {
-                    using(var reader=new Monitor(View.Machine))
+                    using(var reader=new Monitor(View.Machine,Options))
                     {
                         if(stop.WaitOne(320))return;
                         while(!closing && hardwareActive && session==hardwareSession)
@@ -296,7 +315,7 @@ namespace HardwarePanel
                             long start=(long)Native.GetTickCount64();
                             var sample=reader.Read();
                             Post(delegate{
-                                if(hardwareActive && session==hardwareSession){View.Accept(sample);HardwareReads++;}
+                                if(hardwareActive && session==hardwareSession){View.Accept(sample);menu.RefreshSensors();HardwareReads++;}
                             });
                             long elapsed=(long)Native.GetTickCount64()-start;
                             if(WaitHandle.WaitAny(signals,(int)Math.Max(200,2000-elapsed))==0)return;
