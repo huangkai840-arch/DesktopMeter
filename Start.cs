@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.IO;
 using System.IO.MemoryMappedFiles;
@@ -8,7 +8,7 @@ using System.Windows;
 [assembly: AssemblyTitle("桌面监控")]
 [assembly: AssemblyProduct("桌面监控")]
 [assembly: AssemblyDescription("实时查看网速、传输流量与电脑硬件状态")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 namespace HardwarePanel
 {
     internal static class Start
@@ -16,6 +16,7 @@ namespace HardwarePanel
         [STAThread]
         static int Main(string[] args)
         {
+            Bundled.Load();
             int requested;
             if(!Displays.Parse(args,out requested))
             {

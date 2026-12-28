@@ -1,4 +1,4 @@
-param([switch]$Test)
+﻿param([switch]$Test)
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
@@ -13,10 +13,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Icon compilation failed" }
     & .\MakeIcon.exe
     if ($LASTEXITCODE -ne 0) { throw "Icon generation failed" }
+    & .\Restore.ps1
+    $options += @('/r:lib\LibreHardwareMonitorLib.dll','/resource:NOTICES.txt,ThirdPartyNotices.txt')
+    foreach($assembly in 'System.Runtime.CompilerServices.Unsafe','System.Buffers','System.Numerics.Vectors','System.Memory','LibreHardwareMonitorLib'){
+        $options += "/resource:lib\$assembly.dll,Bundled.$assembly.dll"
+    }
+    $sources += @('Integrated.cs','Warnings.cs','WarningPanel.cs','CustomDisplay.cs','Frames.cs','History.cs','ProcessStats.cs','Layouts.cs')
     & $compiler @options /target:winexe /win32manifest:Panel.manifest /win32icon:DesktopMeter.ico /out:DesktopMeter.exe @sources
     if ($LASTEXITCODE -ne 0) { throw "App compilation failed" }
     if ($Test) {
-        & $compiler @options /target:exe /win32manifest:Panel.manifest /win32icon:DesktopMeter.ico /main:HardwarePanel.Tests /out:Tests.exe @sources MakeIcon.cs NetworkTests.cs DisplayTests.cs SensorTests.cs Tests.cs
+        & $compiler @options /target:exe /win32manifest:Panel.manifest /win32icon:DesktopMeter.ico /main:HardwarePanel.Tests /out:Tests.exe @sources MakeIcon.cs NetworkTests.cs DisplayTests.cs SensorTests.cs AlarmTests.cs Tests.cs UpgradeTests.cs
         if ($LASTEXITCODE -ne 0) { throw "Test compilation failed" }
     }
 } finally {

@@ -13,7 +13,7 @@ namespace HardwarePanel
         readonly Action<int,string> choose;
         readonly Action dismiss;
         readonly TextBlock[] names=new TextBlock[4], values=new TextBlock[4];
-        TextBlock summary,hint;
+        TextBlock summary,hint,devices;
         internal SensorPanel(Preferences prefs,Action<int> go,Action<int,string> set,Action close)
         {
             preferences=prefs;page=go;choose=set;dismiss=close;
@@ -33,6 +33,8 @@ namespace HardwarePanel
                 var model=U.T(board,13,U.White,true);
                 model.ToolTip=board;
                 info.Children.Add(model);
+                devices=U.T("",11.5,U.Text);
+                info.Children.Add(U.Pad(devices,0,4));
                 summary=U.T("",11.5,U.Teal);
                 info.Children.Add(U.Pad(summary,0,5));
                 stack.Children.Add(U.Pad(U.Box(info,U.Soft,9,12,10),4,0,4,8));
@@ -100,6 +102,10 @@ namespace HardwarePanel
             if(summary==null)return;
             var map=sample==null?null:sample.Sensors;
             int count=0;
+            string[] parts=map==null?new string[0]:map.Devices.Where(n=>!n.StartsWith("Motherboard")).Select(n=>n.Split('|').Last().Trim()).ToArray();
+            devices.Text=string.Join("\n",parts);
+            devices.ToolTip=devices.Text;
+            devices.Visibility=parts.Length==0?Visibility.Collapsed:Visibility.Visible;
             for(int i=0;i<4;i++)
             {
                 var r=map==null?null:map.Selected[i];

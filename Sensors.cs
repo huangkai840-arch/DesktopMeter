@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -15,6 +15,7 @@ namespace HardwarePanel
         internal double? CpuTemp, GpuTemp, CpuRpm, GpuRpm, CpuLoad, GpuLoad, CpuGHz, GpuMHz,
             Watts, RamUsed, RamTotal, VramUsed, VramTotal;
         internal int Width, Height, Hz;
+        internal string Display="主屏";
         internal bool EcGpu;
         internal SensorMap Sensors;
         internal double? NvidiaFan;

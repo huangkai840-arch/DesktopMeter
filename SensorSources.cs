@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace HardwarePanel
 {
-    internal sealed class SensorSources
+    internal sealed class SensorSources : IDisposable
     {
         readonly Machine machine;
         sealed class Snapshot
@@ -17,8 +17,10 @@ namespace HardwarePanel
             internal long Started;
         }
         volatile Snapshot last;
+        readonly Integrated direct=new Integrated();
+        volatile bool closed;
         int pending;
-        internal SensorSources(Machine m){machine=m;Start();}
+        internal SensorSources(Machine m){machine=m;}
         internal static string Manufacturer(string name)
         {
             string s=(name??"").Trim();
@@ -125,7 +127,6 @@ namespace HardwarePanel
         }
         static void Bridge(SensorMap map,string app)
         {
-            if(!Running(app))return;
             int before=map.Items.Count;
             if(app=="LibreHardwareMonitor")
             {
@@ -135,34 +136,55 @@ namespace HardwarePanel
             try{ReadWmiBridge(map,app);}catch(Exception){}
             if(map.Items.Count==before && app=="LibreHardwareMonitor")map.Status="LHM 未连接，请检查本机 8085 端口";
         }
+        long nextProbe;
+        bool libre,openHardware;
         void Start()
         {
-            if(Interlocked.CompareExchange(ref pending,1,0)!=0)return;
+            if(closed || Interlocked.CompareExchange(ref pending,1,0)!=0)return;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
                     var current=new Snapshot{Started=(long)Native.GetTickCount64()};
                     current.Map.Board=machine.Mainboard;
+                    if(closed)return;
+                    try{direct.Read(current.Map);}catch(Exception){current.Map.Status="内置采集暂不可用";}
+                    if(closed)return;
                     string vendor=Manufacturer(machine.Oem);
                     try{Oem(current.Map,vendor);}catch(Exception){}
-                    try{Bridge(current.Map,"LibreHardwareMonitor");}catch(Exception){}
-                    try{Bridge(current.Map,"OpenHardwareMonitor");}catch(Exception){}
+                    if(current.Started>=nextProbe)
+                    {
+                        try{libre=Running("LibreHardwareMonitor");}catch(Exception){libre=false;}
+                        try{openHardware=Running("OpenHardwareMonitor");}catch(Exception){openHardware=false;}
+                        nextProbe=current.Started+(libre||openHardware?2000:12000);
+                    }
+                    if(libre)try{Bridge(current.Map,"LibreHardwareMonitor");}catch(Exception){}
+                    if(openHardware)try{Bridge(current.Map,"OpenHardwareMonitor");}catch(Exception){}
                     last=current;
                 }
                 catch(Exception){last=null;}
-                finally{Interlocked.Exchange(ref pending,0);}
+                finally{Interlocked.Exchange(ref pending,0);if(closed)Dispose();}
             });
+        }
+        public void Dispose()
+        {
+            closed=true;
+            if(Interlocked.CompareExchange(ref pending,2,0)==0)direct.Dispose();
         }
         internal void Apply(Sample s,Preferences prefs)
         {
             var map=new SensorMap{Board=machine.Mainboard};
             map.NativeReadings(s);
+            bool native=prefs!=null && prefs.Eco && !prefs.Details && machine.Matched &&
+                s.CpuTemp.HasValue && s.GpuTemp.HasValue && s.CpuRpm.HasValue && s.GpuRpm.HasValue && s.GpuLoad.HasValue &&
+                Array.TrueForAll(prefs.SensorKeys,string.IsNullOrEmpty);
+            if(native){map.Resolve(s,prefs);return;}
             try{SharedSensors.TryShared(map);}catch(Exception){}
             var copy=last;
-            if(copy!=null && s.Millis-copy.Started<=5000)
+            if(copy!=null && s.Millis-copy.Started<=3800)
             {
                 map.Items.AddRange(copy.Map.Items);
+                map.Devices.AddRange(copy.Map.Devices);
                 map.Status=copy.Map.Status;
             }
             if(copy==null || s.Millis-copy.Started>=850)Start();

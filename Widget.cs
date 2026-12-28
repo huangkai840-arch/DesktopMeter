@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -79,6 +79,11 @@ namespace HardwarePanel
             U.Place(Body,U.Right(U.Stack(true,U.Icon("fan",U.Muted,15.5),U.Pad(rpm,5),U.Pad(U.T("RPM",10.5,U.Muted,true,true),4,2))),4);
         }
         double fraction;
+        internal void Alarm(bool busy,bool hot)
+        {
+            usage.Foreground=busy?U.Red:U.Text;
+            temp.Foreground=hot?U.Red:U.White;
+        }
         internal void Draw(Sample s,Machine machine)
         {
             double? load=cpu?s.CpuLoad:s.GpuLoad,heat=cpu?s.CpuTemp:s.GpuTemp;
@@ -106,12 +111,21 @@ namespace HardwarePanel
         readonly TextBlock link,ram,vram,hz,thinDown,thinUp;
         readonly Ellipse dot;
         readonly LinearGradientBrush surface;
+        readonly Grid root,bar;
+        readonly FrameworkElement[] barCells=new FrameworkElement[2];
+        readonly TextBlock[] readings=new TextBlock[Fields.Names.Length];
+        DisplayData layout=new DisplayData();
+        Grid custom;
+        Warnings alarms;
+        internal bool Mini;
         internal bool Bits;
         internal Sample LastSample;
+        internal FrameSample Frames=new FrameSample();
+        internal void SetFrames(FrameSample value){Frames=value;RefreshFields();}
         internal Widget(Action pin,Action toggle,Action menu,Action exit)
         {
             surface=new LinearGradientBrush(Color.FromRgb(22,32,46),Color.FromRgb(13,20,31),87);
-            var root=U.Grid();U.Rows(root,44,1,139,1,77,1,39);
+            root=U.Grid();U.Rows(root,44,1,139,1,77,1,39);
             Full=U.Box(root,surface,16,0,0,U.Track);
             Full.Width=Width;Full.Height=Height;
             var head=U.Place(root,U.Pad(U.Grid(0,-1,0),16,0,9));
@@ -123,7 +137,7 @@ namespace HardwarePanel
             U.Place(network,U.Pad(link,6),1);
             U.Place(head,U.Pad(network,14,0,4),1);
             Pin=U.Btn(U.Icon("pin",U.Teal,16.5),"切换置顶",pin,28,28);
-            Mode=U.Btn(U.Icon("fold",U.Text,16),"收起为网速条   Ctrl+M",toggle,28,28);
+            Mode=U.Btn(U.Icon("fold",U.Text,16),"收起为迷你条   Ctrl+M",toggle,28,28);
             More=U.Btn(U.Icon("menu",U.Text,18,3.1),"主板与传感器、屏幕位置和显示选项",menu,28,28);
             Exit=U.Btn(U.Icon("close",U.Text,16),"退出桌面监控",exit,28,28,null,U.RedButton);
             U.Place(head,U.Stack(true,Pin,Mode,More,Exit),2);
@@ -148,7 +162,7 @@ namespace HardwarePanel
             U.Place(footer,U.RuleV(13),3);
             U.Place(footer,U.Center(U.Stack(true,U.Icon("display",U.Muted,15),U.Pad(hz,7))),4);
 
-            var bar=U.Pad(U.Grid(-1,1,-1,29),7,0,5);
+            bar=U.Pad(U.Grid(-1,1,-1,29),7,0,5);
             Strip=U.Box(bar,surface,13,0,0,U.Track);
             Strip.Width=StripWidth;Strip.Height=StripHeight;
             thinDown=U.T("—",14.5,U.White,true,true);thinUp=U.T("—",14.5,U.White,true,true);
@@ -157,15 +171,91 @@ namespace HardwarePanel
             U.Place(bar,U.Center(U.Stack(true,U.Icon("tx",U.Lilac,17,2.55),U.Pad(thinUp,5))),2);
             Expand=U.Place(bar,U.Btn(U.Icon("unfold",U.Text,16.5),"展开桌面监控   Ctrl+M",toggle,27,28,U.Soft),3);
         }
+        internal void Configure(DisplayData data)
+        {
+            layout=data;
+            if(custom!=null){root.Children.Remove(custom);custom=null;}
+            Array.Clear(readings,0,readings.Length);
+            var heights=new int[]{44,1,139,1,77,1,39};
+            bool rates=!layout.Custom||layout.Charts;
+            if(!rates){heights[1]=0;heights[2]=0;}
+            if(layout.Custom){heights[4]=((layout.Panel.Length+1)/2)*36+10;heights[5]=0;heights[6]=0;}
+            int sum=2;
+            for(int i=0;i<heights.Length;i++){root.RowDefinitions[i].Height=new GridLength(heights[i]);sum+=heights[i];}
+            foreach(FrameworkElement part in root.Children)
+            {
+                int row=Grid.GetRow(part);
+                part.Visibility=(row==1||row==2)&&!rates||row>=4&&layout.Custom?Visibility.Collapsed:Visibility.Visible;
+            }
+            Full.Height=layout.Custom?sum:Height;
+            if(layout.Custom)
+            {
+                custom=U.Place(root,U.Pad(U.Grid(-1,1,-1),9,5,9,5),0,4);
+                for(int i=0;i<layout.Panel.Length;i++)
+                {
+                    int k=layout.Panel[i];
+                    if(i%2==0)U.Rows(custom,36);
+                    var line=U.Grid(22,0,-1);
+                    U.Place(line,U.Icon(Fields.Icons[k],Fields.Color(k),15));
+                    U.Place(line,U.T(Fields.Names[k],11.5,U.Muted),1);
+                    var number=U.T("—",13.5,U.White,true,true);readings[k]=number;
+                    U.Place(line,U.Pad(U.Right(Fields.Fit(number)),5),2);
+                    bool single=i%2==0&&i==layout.Panel.Length-1;
+                    U.Place(custom,U.Pad(line,7,0,7),i%2*2,i/2,single?3:1);
+                    if(i%2==1)U.Place(custom,U.RuleV(17),1,i/2);
+                }
+            }
+            for(int i=0;i<2;i++)
+            {
+                int id=layout.Bar[i];
+                var label=i==0?thinDown:thinUp;
+                var parent=label.Parent as Panel;
+                if(parent!=null)parent.Children.Remove(label);
+                if(barCells[i]==null)barCells[i]=(FrameworkElement)bar.Children[i==0?0:1];
+                bar.Children.Remove(barCells[i]);
+                var child=Fields.Fit(U.Stack(true,U.Icon(Fields.Icons[id],Fields.Color(id),17,2.2),U.Pad(label,5)));
+                child.Margin=new Thickness(3,0,3,0);
+                Grid.SetColumn(child,i*2);
+                bar.Children.Add(child);barCells[i]=child;
+            }
+            RefreshFields();PaintNetwork();
+        }
+        void RefreshFields()
+        {
+            foreach(int id in layout.Panel)
+            {
+                var label=readings[id];if(label==null)continue;
+                label.Text=Fields.Read(id,this);
+                if(id==20)label.ToolTip=Frames.Name;
+                if(id==17&&LastSample!=null)label.ToolTip=LastSample.Display;
+                if(id==18||id==19||id==21)label.ToolTip="Windows 前台进程绘图统计 · 最近采样间隔的平均值\n无可用帧计数时显示 —，不以屏幕刷新率代替";
+                label.Foreground=Fields.Warn(id,alarms)?U.Red:U.White;
+            }
+            thinDown.Text=Fields.Read(layout.Bar[0],this,true);
+            thinUp.Text=Fields.Read(layout.Bar[1],this,true);
+            thinDown.Foreground=Fields.Warn(layout.Bar[0],alarms)?U.Red:U.White;
+            thinUp.Foreground=Fields.Warn(layout.Bar[1],alarms)?U.Red:U.White;
+        }
         internal void Appearance(bool pinned,double opacity,bool bits)
         {
-            surface.Opacity=opacity;
+            SetBackgroundOpacity(opacity);
             Pin.Content=U.Icon("pin",pinned?U.Teal:U.Muted,16.5,pinned?2.1:1.7);
             Pin.Background=pinned?U.Faint(U.Teal,23):Brushes.Transparent;
             Pin.ToolTip=pinned?"取消置顶   Ctrl+T":"窗口置顶   Ctrl+T";
             AutomationProperties.SetName(Pin,(string)Pin.ToolTip);
             Bits=bits;
             PaintNetwork();
+        }
+        string activeAlarm="";
+        internal void SetBackgroundOpacity(double opacity){surface.Opacity=opacity;}
+        internal void PaintWarnings(Warnings state)
+        {
+            activeAlarm=state.Current;
+            alarms=state;RefreshFields();
+            Cpu.Alarm(state.Active(0),state.Active(2));Gpu.Alarm(false,state.Active(3));
+            ram.Foreground=state.Active(1)?U.Red:U.White;
+            Full.BorderBrush=Strip.BorderBrush=activeAlarm.Length>0?U.Red:U.Track;
+            if(activeAlarm.Length>0||link.Text=="报警")PaintNetwork();
         }
         internal void Accept(NetFrame frame)
         {
@@ -179,22 +269,23 @@ namespace HardwarePanel
             dot.Fill=f.Connected?U.Good:U.Amber;
             link.Text=f.Link;
             link.ToolTip=f.Description+"\n网速取自本机网卡的实时收发流量";
-            download.Draw(Bits);upload.Draw(Bits);
-            thinDown.Text=RateLabel.Rate(f.Down,Bits).ToString();
-            thinUp.Text=RateLabel.Rate(f.Up,Bits).ToString();
-            Strip.ToolTip=f.Link+"   ·   下载 "+thinDown.Text+"    上传 "+thinUp.Text+
+            if(!Mini&&(!layout.Custom||layout.Charts)){download.Draw(Bits);upload.Draw(Bits);}
+            RefreshFields();
+            if(activeAlarm.Length>0){link.Text="报警";link.ToolTip=activeAlarm;dot.Fill=U.Red;}
+            Strip.ToolTip=(activeAlarm.Length>0?activeAlarm+"\n":"")+f.Link+"   ·   "+Fields.Names[layout.Bar[0]]+" "+Fields.Read(layout.Bar[0],this)+"    "+Fields.Names[layout.Bar[1]]+" "+Fields.Read(layout.Bar[1],this)+
                 "\n本次下载 "+RateLabel.Bytes(f.Downloaded)+"    本次上传 "+RateLabel.Bytes(f.Uploaded)+"\n双击展开，右键设置";
         }
         internal void Accept(Sample s)
         {
             LastSample=s;
+            RefreshFields();
             Cpu.Draw(s,Machine);Gpu.Draw(s,Machine);
             ram.Text=RateLabel.Numeric(s.RamPct,"%");
             vram.Text=RateLabel.Numeric(s.VramPct,"%");
             hz.Text=s.Hz>0?s.Hz+" Hz":"—";
             ram.ToolTip="内存  "+RateLabel.Numeric(s.RamUsed,"","0.0")+" / "+RateLabel.Numeric(s.RamTotal," GB","0.0");
             vram.ToolTip="显存  "+RateLabel.Numeric(s.VramUsed,"","0.0")+" / "+RateLabel.Numeric(s.VramTotal," GB","0.0");
-            hz.ToolTip=s.Hz>0?"主屏  "+s.Width+" × "+s.Height+"   "+s.Hz+" Hz":"主屏刷新率不可用";
+            hz.ToolTip=s.Hz>0?s.Display+"  "+s.Width+" × "+s.Height+"   "+s.Hz+" Hz":"屏幕刷新率不可用";
         }
     }
 }

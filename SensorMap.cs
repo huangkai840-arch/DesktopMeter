@@ -46,6 +46,7 @@ namespace HardwarePanel
     {
         internal static readonly string[] Labels={"CPU 温度","CPU 风扇","GPU 温度","GPU 风扇"};
         internal readonly List<Reading> Items=new List<Reading>();
+        internal readonly List<string> Devices=new List<string>();
         internal readonly Reading[] Selected=new Reading[4];
         internal readonly string[] Override=new string[4];
         internal string Board, Status="";
@@ -84,6 +85,8 @@ namespace HardwarePanel
             bool gpu=GpuGroup(r);
             if(slot==0 && !gpu)
             {
+                if(n=="coretdie" || n=="cputdie")return 96;
+                if(n=="coretctl")return 70;
                 if(Regex.IsMatch(n,@"^(cpupackage|cpu包|cpu封装|处理器封装|cputctltdie|coretctltdie|cputdie|tdie|tctltdie)$"))return 95;
                 if(Regex.IsMatch(n,@"^(cpu|cpu0|cpu1|cputemp|cputemperature|cpucore|cpu温度|处理器温度|processortemperature|processortemp|cpudietemp|cpudieaverage|cputhermal|cputhermalsensor|cputemp1|cpupeci|cputctl|cputemppeci|cputemp0)$"))return 80;
                 if(Regex.IsMatch(n,@"^(coremax|cpucoresmax|cpucoremax|cpumax|coreaverage|cpucoresaverage)$") &&

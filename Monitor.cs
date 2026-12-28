@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -14,10 +14,10 @@ namespace HardwarePanel
         readonly Preferences prefs;
         IntPtr query,counter;
         ulong prevIdle,prevKernel,prevUser;
-        internal Monitor(Machine m,Preferences options=null)
+        internal Monitor(Machine m,Preferences options=null,bool loadOnly=false)
         {
-            machine=m; board=new BoardSensors(m);
-            prefs=options;sources=new SensorSources(m);
+            machine=m;prefs=options;
+            if(!loadOnly){board=new BoardSensors(m);sources=new SensorSources(m);}
             try
             {
                 if(Native.PdhOpenQuery(null,IntPtr.Zero,out query)==0 &&
@@ -46,7 +46,7 @@ namespace HardwarePanel
                 val.Status<=1 && val.Value>0 && val.Value<600)
                 s.CpuGHz=machine.BaseHz * val.Value/100000.0;
         }
-        internal Sample Read()
+        internal Sample Read(DisplaySlot screen=null)
         {
             var s = new Sample {Time=DateTime.Now,Millis=(long)Native.GetTickCount64()};
             try {Cpu(s);} catch { }
@@ -56,12 +56,8 @@ namespace HardwarePanel
                 s.RamTotal=mem.Total/Native.GiB;
                 s.RamUsed=(mem.Total-mem.Avail)/Native.GiB;
             }
-            var mode = new Native.Mode { Size=220 };
-            if(Native.EnumDisplaySettings(null,-1,ref mode))
-            {
-                s.Width=mode.Width; s.Height=mode.Height;
-                s.Hz=mode.Frequency>1?mode.Frequency:0;
-            }
+            Displays.ReadMode(s,screen);
+            if(sources==null)return s;
             nvidia.ReadInto(s);
             try {board.ReadInto(s);} catch {s.EcStatus="机械革命传感器暂不可用";}
             sources.Apply(s,prefs);
@@ -71,7 +67,9 @@ namespace HardwarePanel
         public void Dispose()
         {
             if(query!=IntPtr.Zero)Native.PdhCloseQuery(query);
-            board.Dispose(); nvidia.Dispose();
+            if(sources!=null)sources.Dispose();
+            if(board!=null)board.Dispose();
+            nvidia.Dispose();
         }
     }
 }

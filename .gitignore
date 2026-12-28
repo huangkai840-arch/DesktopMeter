@@ -1,6 +1,7 @@
 # Build output
 *.exe
 *.dll
+lib/
 *.pdb
 *.ico
 *.zip

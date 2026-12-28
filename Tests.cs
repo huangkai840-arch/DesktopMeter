@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -31,6 +31,7 @@ namespace HardwarePanel
         static void Validate()
         {
             NetworkTests.Run();
+            AlarmTests.Check();
             SensorTests.Check();
             Check(RateLabel.Rate(0,false).ToString()=="0 B/s","idle");
             Check(RateLabel.Rate(1024,false).ToString()=="1.00 KB/s","KB/s");
@@ -78,6 +79,8 @@ namespace HardwarePanel
                 }
                 var s=widget.LastSample;
                 Check(s.Sensors!=null,"sensor detection");
+                foreach(var h in s.Sensors.Devices)Console.WriteLine("Detected "+h);
+                Console.WriteLine("Active managed readings {0}",s.Sensors.Items.Count(r=>r.Source=="内置 LHM"));
                 SensorTests.Render(s,"sensors-real");
                 Console.WriteLine("Sources: {0}",string.Join(", ",s.Sensors.Selected.Select(r=>r==null?"-":r.Source)));
                 Console.WriteLine("CPU {0} C, {1} RPM / GPU {2} C, {3} RPM / {4} Hz / {5} valid intervals",
@@ -104,7 +107,7 @@ namespace HardwarePanel
             int index=0,hardwareRead=0;
             long measured=0;
             Exception failure=null;
-            var timer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(1950)};
+            var timer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(2250)};
             timer.Tick+=delegate
             {
                 try
@@ -125,7 +128,7 @@ namespace HardwarePanel
                     }
                     if(index==2)
                     {
-                        Check(win.HardwareReads==hardwareRead,"hardware suspended in strip");
+                        Check(win.HardwareReads>hardwareRead,"monitoring in strip");
                         Press(win.View.Expand);
                         Check(!settings.Compact && win.Content==win.View.Full,"expand");
                     }
@@ -136,10 +139,16 @@ namespace HardwarePanel
                     }
                     if(index==4)
                     {
-                        Check(!win.IsVisible && win.HardwareReads==hardwareRead,"hidden sampling");
-                        win.Reveal();
+                        Check(!win.IsVisible && win.HardwareReads>hardwareRead,"alarms keep working when hidden");
+                        for(int k=0;k<4;k++)settings.Alarms.Enabled[k]=false;
+                        win.UpdateAlarms();hardwareRead=win.HardwareReads;
                     }
                     if(index==5)
+                    {
+                        Check(win.HardwareReads==hardwareRead,"hidden alarm-free suspension");
+                        win.Reveal();
+                    }
+                    if(index==6)
                     {
                         Check(win.IsVisible && win.HardwareReads>hardwareRead,"show again");
                         var persisted=new Preferences("test-layout.ini");persisted.Read();
@@ -151,7 +160,7 @@ namespace HardwarePanel
             timer.Start();
             app.Run(win);
             if(failure!=null)throw failure;
-            Check(index==5,"lifecycle interrupted");
+            Check(index==6,"lifecycle interrupted");
             Console.WriteLine("PASS window lifecycle");
             return 0;
         }
@@ -160,10 +169,16 @@ namespace HardwarePanel
         {
             try
             {
+                Bundled.Load();
                 if(args.Length==3 && args[0]=="relay")return DisplayTests.Relay(args[1],args[2]);
                 var app=new Application();
                 Validate();
                 DisplayTests.CheckLayouts();
+                if(args.Length!=0 && args[0]=="upgrade"){UpgradeTests.Run();return 0;}
+                if(args.Length!=0 && args[0]=="cross"){UpgradeTests.Cross();return 0;}
+                if(args.Length!=0 && args[0]=="draw"){UpgradeTests.Drawing(app);return 0;}
+                if(args.Length!=0 && args[0]=="alarms"){AlarmTests.Preview();return 0;}
+                if(args.Length!=0 && args[0]=="fields"){AlarmTests.Custom();return 0;}
                 if(args.Length!=0 && args[0]=="sensors"){SensorTests.Preview();return 0;}
                 if(args.Length!=0 && args[0]=="screens")return DisplayTests.Run();
                 if(args.Length!=0 && args[0]=="live")return Live(app);

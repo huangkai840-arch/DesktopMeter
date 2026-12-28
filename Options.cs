@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -15,6 +15,13 @@ namespace HardwarePanel
         internal readonly string[] SensorKeys=new string[4];
         internal double Left=double.NaN,Top=double.NaN;
         internal int Opacity=100;
+        internal readonly AlarmSettings Alarms=new AlarmSettings();
+        internal int Profile;
+        internal volatile bool Eco=true,Details;
+        internal bool Follow=true;
+        internal int ReturnScreen=Displays.Primary;
+        internal readonly DisplayData[] Plans={Layouts.Default(0),Layouts.Default(1),Layouts.Default(2),Layouts.Default(3),Layouts.Default(4)};
+        internal DisplayData Data{get{return Plans[Profile];}}
         internal int Target=Displays.Auto;
         internal double DockX=-19,DockY=-19;
         readonly string file;
@@ -24,7 +31,7 @@ namespace HardwarePanel
             get
             {
                 string root=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return string.IsNullOrEmpty(root)?null:Path.Combine(root,"DesktopMeter","layout.ini");
+                return string.IsNullOrEmpty(root)?null:Path.Combine(root,"DesktopMeter","layout-1.4.ini");
             }
         }
         static double Coordinate(string text)
@@ -36,8 +43,11 @@ namespace HardwarePanel
         {
             try
             {
-                if(string.IsNullOrEmpty(file)||!File.Exists(file)||new FileInfo(file).Length>2048)return;
-                foreach(string line in File.ReadAllLines(file))
+                if(string.IsNullOrEmpty(file))return;
+                var input=file;
+                if(!File.Exists(input)&&file==Location)input=Path.Combine(Path.GetDirectoryName(file),"layout.ini");
+                if(!File.Exists(input)||new FileInfo(input).Length>4096)return;
+                foreach(string line in File.ReadAllLines(input))
                 {
                     string[] parts=line.Split('=');
                     if(parts.Length!=2)continue;
@@ -52,7 +62,23 @@ namespace HardwarePanel
                         case "top": Pinned=value!="0";break;
                         case "strip": Compact=value=="1";break;
                         case "bits": Bits=value=="1";break;
-                        case "opacity": Opacity=value=="70"?70:value=="85"?85:100;break;
+                        case "opacity":
+                            int level;if(int.TryParse(value,out level)&&level>=0&&level<=100)Opacity=level;
+                            break;
+                        case "alarms": Alarms.Decode(value);break;
+                        case "fields": Plans[0].Decode(value);break;
+                        case "game": Plans[1].Decode(value);break;
+                        case "office": Plans[2].Decode(value);break;
+                        case "simple": Plans[3].Decode(value);break;
+                        case "second": Plans[4].Decode(value);break;
+                        case "profile":
+                            int index;if(int.TryParse(value,out index)&&index>=0&&index<Plans.Length)Profile=index;
+                            break;
+                        case "return":
+                            int home;if(int.TryParse(value,out home)&&home>=-2&&home<=9999&&home!=0)ReturnScreen=home;
+                            break;
+                        case "follow": Follow=value!="0";break;
+                        case "eco": Eco=value!="0";break;
                         case "screen":
                             int screen;
                             if(int.TryParse(value,out screen) && screen>=-2 && screen<=9999)Target=screen;
@@ -76,6 +102,10 @@ namespace HardwarePanel
                     "top="+(Pinned?"1":"0"),"strip="+(Compact?"1":"0"),"bits="+(Bits?"1":"0"),
                     "screen="+Target.ToString(CultureInfo.InvariantCulture),
                     "sensor0="+SensorKeys[0],"sensor1="+SensorKeys[1],"sensor2="+SensorKeys[2],"sensor3="+SensorKeys[3],
+                    "alarms="+Alarms.Encode(),
+                    "fields="+Plans[0].Encode(),"game="+Plans[1].Encode(),"office="+Plans[2].Encode(),
+                    "simple="+Plans[3].Encode(),"second="+Plans[4].Encode(),"profile="+Profile,"return="+ReturnScreen,
+                    "follow="+(Follow?1:0),"eco="+(Eco?1:0),
                     "dockX="+DockX.ToString("0.##",CultureInfo.InvariantCulture),
                     "dockY="+DockY.ToString("0.##",CultureInfo.InvariantCulture),
                     "opacity="+Opacity.ToString(CultureInfo.InvariantCulture)});
@@ -89,13 +119,46 @@ namespace HardwarePanel
         readonly PanelWindow owner;
         SensorPanel sensors;
         StackPanel content;
-        internal OptionMenu(PanelWindow host){owner=host;flyout.Closed+=delegate{sensors=null;};}
+        HistoryPage history;
+        WarningPanel alarmPage;
+        internal void RefreshAlarmHistory(){if(flyout.IsOpen&&alarmPage!=null)alarmPage.ShowRecent(owner.RecentAlarms);}
+        internal OptionMenu(PanelWindow host){owner=host;flyout.Closed+=delegate{sensors=null;history=null;alarmPage=null;owner.Options.Details=false;};}
         internal void Dismiss(){flyout.IsOpen=false;}
         internal void RefreshSensors()
         {
             if(flyout.IsOpen && sensors!=null)sensors.Refresh(owner.View.LastSample);
+            if(flyout.IsOpen && history!=null)history.Update();
         }
-        internal void OpenSensors(){SensorsPage(-1);}
+        internal void OpenSensors(){owner.Options.Details=true;SensorsPage(-1);}
+        internal void OpenProfiles(){
+            OpenPage(Layouts.Page(owner.Options,owner.SelectPlan,owner.SetEco,owner.SetFollow,Dismiss));
+        }
+        internal void OpenHistory(){
+            history=new HistoryPage(owner.Trends,Dismiss);
+            OpenPage(history.Build());
+        }
+        internal void OpenAlarms()
+        {
+            alarmPage=new WarningPanel(owner.Options.Alarms,owner.UpdateAlarms,Dismiss,owner.TryAlarm);
+            var page=alarmPage.Build(owner.RecentAlarms,owner.View.LastSample);
+            OpenPage(page);
+        }
+        internal void OpenFields()
+        {
+            OpenPage(new FieldMenu(owner.Options.Data,owner.ApplyFields,Dismiss).Build());
+        }
+        void OpenPage(Border page)
+        {
+            sensors=null;
+            page.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Escape){e.Handled=true;Dismiss();}};
+            page.Measure(new Size(page.Width,double.PositiveInfinity));
+            double height=Math.Max(160,owner.WorkingArea().Height-30);
+            if(page.DesiredSize.Height>height)flyout.Child=new ScrollViewer{Content=page,Height=height,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            else flyout.Child=page;
+            flyout.PlacementTarget=owner;flyout.Placement=PlacementMode.Bottom;
+            flyout.HorizontalOffset=0;flyout.VerticalOffset=4;
+            flyout.IsOpen=true;page.Focusable=true;page.Focus();
+        }
         void SensorsPage(int slot)
         {
             var previous=owner.View.LastSample;
@@ -142,9 +205,13 @@ namespace HardwarePanel
         {
             var options=owner.Options;
             content=U.Stack(false);
-            Item(options.Compact?"full":"fold",options.Compact?"展开完整面板":"切换到网速条","Ctrl+M",owner.ToggleMode);
+            Item(options.Compact?"full":"fold",options.Compact?"展开完整面板":"切换到迷你条","Ctrl+M",owner.ToggleMode);
             Item("pin",options.Pinned?"已置顶 · 点击取消":"窗口置顶","Ctrl+T",owner.TogglePin,options.Pinned);
+            Item("layers","显示方案 · "+Layouts.Names[options.Profile],"Ctrl+P",OpenProfiles);
+            Item("grid","自定义显示","Ctrl+D",OpenFields);
+            Item("chart","历史曲线","Ctrl+L",OpenHistory);
             Item("chip","主板与传感器","Ctrl+S",owner.OpenSensors);
+            Item("meter","报警设置","Ctrl+A",owner.OpenAlarms);
             Line();
             int target=options.Target;
             var current=Displays.Requested(screens,target);
@@ -163,7 +230,7 @@ namespace HardwarePanel
             }
             Line();
             Group("网速单位",new[]{"KB/s · MB/s","Kbps · Mbps"},options.Bits?1:0,x=>owner.SetBits(x==1));
-            Group("背景不透明度",new[]{"70%","85%","100%"},(options.Opacity-70)/15,x=>owner.SetOpacity(70+15*x));
+            content.Children.Add(WarningPanel.Transparency(options,owner.SetOpacity));
             Line();
             Item("hide","隐藏到系统托盘","Ctrl+H",owner.HideToTray);
             Item("close","退出桌面监控","Alt+F4",owner.Close);

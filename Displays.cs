@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -12,7 +12,8 @@ namespace HardwarePanel
         internal int Number;
         internal bool Primary;
         internal Rect Work;
-        internal int Width,Height;
+        internal int Width,Height,Hz=0;
+        internal string Device;
         internal string SizeText {get{return Width+" × "+Height;}}
     }
     internal static class Displays
@@ -43,10 +44,21 @@ namespace HardwarePanel
                 int i=id.Length,number;
                 while(i>0&&char.IsDigit(id[i-1]))i--;
                 if(!int.TryParse(id.Substring(i),out number)||number<=0)number=1000+index;
-                return new DisplaySlot{Number=number,Primary=s.Primary,Work=rect,
+                return new DisplaySlot{Device=id,Number=number,Primary=s.Primary,Work=rect,
                     Width=s.Bounds.Width,Height=s.Bounds.Height};
             }).OrderBy(x=>x.Number).ToArray();
             return list.Length>0?list:new[]{new DisplaySlot{Number=1,Primary=true,Work=SystemParameters.WorkArea}};
+        }
+        internal static void ReadMode(Sample s,DisplaySlot screen)
+        {
+            var mode=new Native.Mode{Size=220};
+            s.Display=screen==null?"主屏":"屏幕 "+screen.Number+(screen.Primary?" · 主屏":" · 副屏");
+            if(screen!=null && screen.Device==null){
+                s.Width=screen.Width;s.Height=screen.Height;s.Hz=screen.Hz;return;
+            }
+            if(Native.EnumDisplaySettings(screen==null?null:screen.Device,-1,ref mode)){
+                s.Width=mode.Width;s.Height=mode.Height;s.Hz=mode.Frequency>1?mode.Frequency:0;
+            }
         }
         internal static DisplaySlot Home(DisplaySlot[] screens){return screens.FirstOrDefault(s=>s.Primary)??screens[0];}
         internal static DisplaySlot Requested(DisplaySlot[] screens,int target)
