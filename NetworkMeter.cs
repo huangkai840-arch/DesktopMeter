@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 
 namespace HardwarePanel
 {
@@ -25,7 +26,7 @@ namespace HardwarePanel
         }
 
         static readonly string[] Exclude = {
-            "virtual", "hyper-v", "vmware", "loopback", "wi-fi direct", "vpn",
+            "wan miniport", "virtual", "hyper-v", "vmware", "loopback", "wi-fi direct", "vpn",
             "tap-windows", "tap adapter", "wintun", "wireguard", "tailscale",
             "zerotier", "hamachi", "npcap", "docker", "tunnel", "虚拟", "回环"
         };
@@ -45,7 +46,53 @@ namespace HardwarePanel
         Dictionary<string, Counters> previous = new Dictionary<string, Counters>();
         long lastMillis, received, sent;
 
+        // Native x64 MIB_IF_ROW2. A single table snapshot contains both link state
+        // and octet counters, without asking Windows to resolve every IP address.
+        [StructLayout(LayoutKind.Explicit,Size=1352)]
+        struct Row
+        {
+            [FieldOffset(12)] public Guid Id;
+            [FieldOffset(1128)] public NetworkInterfaceType Type;
+            [FieldOffset(1152)] public byte Flags;
+            [FieldOffset(1156)] public OperationalStatus Status;
+            [FieldOffset(1208)] public long Received;
+            [FieldOffset(1280)] public long Sent;
+        }
+        [DllImport("iphlpapi.dll")] static extern uint GetIfTable2(out IntPtr table);
+        [DllImport("iphlpapi.dll")] static extern void FreeMibTable(IntPtr table);
+        internal static Counters[] Interfaces()
+        {
+            IntPtr table;
+            if(IntPtr.Size!=8||GetIfTable2(out table)!=0||table==IntPtr.Zero)return null;
+            try
+            {
+                int count=Marshal.ReadInt32(table);
+                if(count<0||count>65535)return null;
+                var active=new List<Counters>();
+                int size=Marshal.SizeOf(typeof(Row));
+                for(int i=0;i<count;i++){
+                    var address=IntPtr.Add(table,8+i*size);
+                    var row=(Row)Marshal.PtrToStructure(address,typeof(Row));
+                    if(row.Status!=OperationalStatus.Up||(row.Flags&2)!=0||row.Id==Guid.Empty)continue;
+                    string model=Marshal.PtrToStringUni(IntPtr.Add(address,542),257);
+                    int end=model.IndexOf((char)0);if(end>=0)model=model.Substring(0,end);
+                    if(!Eligible(row.Type,model))continue;
+                    active.Add(new Counters{Id=row.Id.ToString("B"),Description=model,Wifi=row.Type==NetworkInterfaceType.Wireless80211,
+                        Rx=row.Received,Tx=row.Sent});
+                }
+                return active.ToArray();
+            }
+            finally{FreeMibTable(table);}
+        }
         internal NetFrame Read()
+        {
+            try{
+                var rows=Interfaces();
+                if(rows!=null)return Update((long)Native.GetTickCount64(),DateTime.Now,rows);
+            }catch(EntryPointNotFoundException){}catch(DllNotFoundException){}
+            return ManagedRead();
+        }
+        NetFrame ManagedRead()
         {
             var list = new List<Counters>();
             bool failed = false;

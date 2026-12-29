@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -14,20 +14,21 @@ namespace HardwarePanel
         internal static void Load()
         {
             var app=Assembly.GetExecutingAssembly();
-            foreach(var name in app.GetManifestResourceNames())
-            {
-                if(!name.StartsWith("Bundled.")||!name.EndsWith(".dll"))continue;
-                using(var src=app.GetManifestResourceStream(name))
-                using(var buffer=new MemoryStream())
-                {
-                    src.CopyTo(buffer);
-                    var a=Assembly.Load(buffer.ToArray());
-                    Libraries[a.GetName().Name]=a;
-                }
-            }
+            var names=new HashSet<string>(app.GetManifestResourceNames(),StringComparer.Ordinal);
             AppDomain.CurrentDomain.AssemblyResolve+=delegate(object sender,ResolveEventArgs arg){
-                Assembly a;
-                return Libraries.TryGetValue(new AssemblyName(arg.Name).Name,out a)?a:null;
+                var key=new AssemblyName(arg.Name).Name;
+                string resource="Bundled."+key+".dll";
+                if(!names.Contains(resource))return null;
+                lock(Libraries){
+                    Assembly loaded;
+                    if(Libraries.TryGetValue(key,out loaded))return loaded;
+                    using(var stream=app.GetManifestResourceStream(resource))
+                    using(var input=new BinaryReader(stream)){
+                        loaded=Assembly.Load(input.ReadBytes(checked((int)stream.Length)));
+                        Libraries[key]=loaded;
+                        return loaded;
+                    }
+                }
             };
         }
     }

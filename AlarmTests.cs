@@ -124,12 +124,13 @@ namespace HardwarePanel
             Tests.Save(panel,"opacity-panel");
             var widget=window.View;
             widget.Accept(new NetFrame{Time=DateTime.Now,Millis=1000,Down=215040,Up=39936,Connected=true,Link="Wi-Fi"});
+            var resting=widget.Full.BorderBrush;
             var a=new Warnings();var settings=new AlarmSettings();
             for(int t=0;t<=12;t+=2){var sample=Frame(t);widget.Accept(sample);a.Observe(sample,settings);}
             widget.SetBackgroundOpacity(1);widget.PaintWarnings(a);
             Require(widget.Full.BorderBrush==U.Red&&widget.Strip.BorderBrush==U.Red,"highlight");
             Tests.Save(widget.Full,"alarm-demo");
-            a.Reset();widget.PaintWarnings(a);Require(widget.Full.BorderBrush==U.Track,"restore");
+            a.Reset();widget.PaintWarnings(a);Require(widget.Full.BorderBrush==resting&&widget.Strip.BorderBrush==resting,"restore selected style");
             window.Close();
             Console.WriteLine("PASS slider binding, 4-channel switch, transparency and alert rendering");
         }

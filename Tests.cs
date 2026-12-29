@@ -53,6 +53,7 @@ namespace HardwarePanel
         {
             var widget=new Widget(delegate{},delegate{},delegate{},delegate{});
             widget.Appearance(true,1,false);
+            widget.Theme(new VisualPolicy{Kind=1},100);
             var net=new NetworkMeter();
             var start=(long)Native.GetTickCount64();
             using(var monitor=new Monitor(widget.Machine))
@@ -171,9 +172,16 @@ namespace HardwarePanel
             {
                 Bundled.Load();
                 if(args.Length==3 && args[0]=="relay")return DisplayTests.Relay(args[1],args[2]);
+                if(args.Length>0&&args[0]!="draw"&&args[0]!="cross")
+                    RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
                 var app=new Application();
                 Validate();
                 DisplayTests.CheckLayouts();
+                if(args.Length!=0&&args[0]=="dashboard"){DashboardTests.Offline();return 0;}
+                if(args.Length!=0&&args[0]=="dashboard-live"){DashboardTests.Live(app);return 0;}
+                if(args.Length!=0&&args[0]=="perf"){DesignTests.CompareStyles(app);return 0;}
+                if(args.Length!=0&&args[0]=="design"){DesignTests.Check();return 0;}
+                if(args.Length!=0&&args[0]=="glass"){DesignTests.Glass(app);return 0;}
                 if(args.Length!=0 && args[0]=="upgrade"){UpgradeTests.Run();return 0;}
                 if(args.Length!=0 && args[0]=="cross"){UpgradeTests.Cross();return 0;}
                 if(args.Length!=0 && args[0]=="draw"){UpgradeTests.Drawing(app);return 0;}

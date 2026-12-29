@@ -59,7 +59,7 @@ namespace HardwarePanel
             if(id==18)value=RateLabel.Numeric(live.Fps," FPS","0.0");
             if(id==19)value=RateLabel.Numeric(live.Ms," ms","0.00");
             if(id==20)value=live.Name.Length>0?live.Name:"—";
-            if(id==21)value=live.Status;
+            if(id==21)value=L.T(live.Status);
             if(sample!=null)switch(id){
                 case 4:value=RateLabel.Numeric(sample.CpuLoad,"%");break;
                 case 5:value=RateLabel.Numeric(sample.CpuTemp,"°C");break;
@@ -76,7 +76,7 @@ namespace HardwarePanel
                 case 16:value=RateLabel.Numeric(sample.VramUsed," GB","0.0");break;
                 case 17:value=sample.Hz>0?sample.Hz+" Hz":"—";break;
             }
-            return compact && Short[id]!=""?Short[id]+" "+value:value;
+            return compact && Short[id]!=""?L.T(Short[id])+" "+value:value;
         }
         internal static Brush Color(int i){return (i>=8&&i<=12)||i==1||i==3||i==15||i==16?U.Lilac:U.Teal;}
         internal static bool Warn(int i,Warnings w)
@@ -131,8 +131,8 @@ namespace HardwarePanel
         {
             first.Background=!mini?U.Soft:Brushes.Transparent;
             second.Background=mini?U.Soft:Brushes.Transparent;
-            first.Content=U.T("主面板",13,!mini?U.Teal:U.Muted,true);
-            second.Content=U.T("迷你条",13,mini?U.Teal:U.Muted,true);
+            first.Content=U.T(L.T("主面板"),13,!mini?U.Teal:U.Muted,true);
+            second.Content=U.T(L.T("迷你条"),13,mini?U.Teal:U.Muted,true);
             var list=mini?bar:panel;
             for(int i=0;i<items.Length;i++)
             {
@@ -145,26 +145,26 @@ namespace HardwarePanel
                 items[i].Background=pos<0?U.Canvas:U.Soft;
             }
             curves.Visibility=mini?Visibility.Collapsed:Visibility.Visible;
-            curves.Content=U.Label(charts?"check":"grid",charts?"保留网速曲线":"显示网速曲线",charts?U.Teal:U.Muted,12,15);
+            curves.Content=U.Label(charts?"check":"grid",charts?L.T("保留网速曲线"):L.T("显示网速曲线"),charts?U.Teal:U.Muted,12,15);
             bool valid=panel.Count>0&&bar.Count==2;
             apply.IsEnabled=valid;apply.Opacity=valid?1:.4;
-            help.Text=panel.Count==0?"主面板至少需要一项数据。":bar.Count!=2?"请为迷你条选择两项数据。":
-                mini?"选两项，按顺序从左到右显示。再选一项会替换最早选中的一项。":
-                standard?"当前使用经典布局。点击项目切换到自选布局，数字表示显示顺序。":
-                "已选 "+panel.Count+" 项，按数字排序。取消后再选可移到末尾。隐藏数据不影响报警。";
+            help.Text=panel.Count==0?L.T("主面板至少需要一项数据。"):bar.Count!=2?L.T("请为迷你条选择两项数据。"):
+                mini?L.T("选两项，按顺序从左到右显示。再选一项会替换最早选中的一项。"):
+                standard?L.T("当前使用经典布局。点击项目切换到自选布局，数字表示显示顺序。"):
+                L.T("已选 ")+panel.Count+L.T(" 项，按数字排序。取消后再选可移到末尾。隐藏数据不影响报警。");
         }
         internal Border Build()
         {
             var host=U.Stack(false);
             var title=U.Grid(24,-1,30);
             U.Place(title,U.Icon("grid",U.Teal,18));
-            U.Place(title,U.Pad(U.T("自定义显示",15,U.White,true),5),1);
-            U.Place(title,U.Btn(U.Icon("close",U.Muted,16),"关闭",dismiss,30,30),2);
+            U.Place(title,U.Pad(U.T(L.T("自定义显示"),15,U.White,true),5),1);
+            U.Place(title,U.Btn(U.Icon("close",U.Muted,16),L.T("关闭窗口"),dismiss,30,30),2);
             host.Children.Add(title);
-            first=U.Btn(null,"主面板",()=>{mini=false;Draw();},158,28);
-            second=U.Btn(null,"迷你条",()=>{mini=true;Draw();},158,28);
+            first=U.Btn(null,L.T("主面板"),()=>{mini=false;Draw();},158,28);
+            second=U.Btn(null,L.T("迷你条"),()=>{mini=true;Draw();},158,28);
             host.Children.Add(U.Pad(U.Box(U.Stack(true,first,second),U.Canvas,9,3,3),0,8,0,8));
-            help=U.T("",11.6,U.Muted);help.TextWrapping=TextWrapping.Wrap;help.LineHeight=18;help.Height=38;
+            help=U.T("",11.6,U.Muted);help.TextWrapping=TextWrapping.Wrap;help.LineHeight=18;help.Height=L.English?54:38;
             host.Children.Add(U.Pad(help,3,0,3,6));
             for(int i=0;i<items.Length;i++)
             {
@@ -172,10 +172,10 @@ namespace HardwarePanel
                 items[i]=U.Btn(null,Fields.Names[i],()=>Select(n),157,31);items[i].ToolTip=null;
                 if(i%2==1)host.Children.Add(U.Pad(U.Stack(true,items[i-1],U.Pad(items[i],7)),0,0,0,5));
             }
-            curves=U.Btn(null,"切换网速曲线",()=>{standard=false;charts=!charts;Draw();},double.NaN,28);
+            curves=U.Btn(null,L.T("切换网速曲线"),()=>{standard=false;charts=!charts;Draw();},double.NaN,28);
             host.Children.Add(curves);host.Children.Add(U.Pad(U.RuleH(),0,6,0,10));
-            apply=U.Btn(U.T("应用",13,U.Ink,true),"应用",Save,157,33,U.Teal,U.Good);
-            host.Children.Add(U.Stack(true,U.Btn(U.T("恢复默认",12.5,U.Text),"恢复当前页默认值",Default,157,33,U.Soft),U.Pad(apply,7)));
+            apply=U.Btn(U.T(L.T("应用"),13,U.Ink,true),L.T("应用"),Save,157,33,U.Teal,U.Good);
+            host.Children.Add(U.Stack(true,U.Btn(U.T(L.T("恢复默认"),12.5,U.Text),L.T("恢复当前页默认值"),Default,157,33,U.Soft),U.Pad(apply,7)));
             Draw();
             var box=U.Box(host,U.Top,14,13,12,U.Track);box.Width=350;
             return box;

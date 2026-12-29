@@ -17,7 +17,11 @@ namespace HardwarePanel
         internal int Opacity=100;
         internal readonly AlarmSettings Alarms=new AlarmSettings();
         internal int Profile;
-        internal volatile bool Eco=true,Details;
+        internal volatile bool Eco=true,Details,Quiet,OnBattery;
+        internal bool Efficient {get{return Eco||OnBattery;}}
+        internal string Language="auto";
+        internal int Style=1;
+        internal bool Motion=true;
         internal bool Follow=true;
         internal int ReturnScreen=Displays.Primary;
         internal readonly DisplayData[] Plans={Layouts.Default(0),Layouts.Default(1),Layouts.Default(2),Layouts.Default(3),Layouts.Default(4)};
@@ -31,7 +35,7 @@ namespace HardwarePanel
             get
             {
                 string root=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return string.IsNullOrEmpty(root)?null:Path.Combine(root,"DesktopMeter","layout-1.4.ini");
+                return string.IsNullOrEmpty(root)?null:Path.Combine(root,"DesktopMeter","layout-1.6.ini");
             }
         }
         static double Coordinate(string text)
@@ -45,7 +49,12 @@ namespace HardwarePanel
             {
                 if(string.IsNullOrEmpty(file))return;
                 var input=file;
-                if(!File.Exists(input)&&file==Location)input=Path.Combine(Path.GetDirectoryName(file),"layout.ini");
+                if(!File.Exists(input)&&file==Location){
+                    var directory=Path.GetDirectoryName(file);
+                    input=Path.Combine(directory,"layout-1.5.ini");
+                    if(!File.Exists(input))input=Path.Combine(directory,"layout-1.4.ini");
+                    if(!File.Exists(input))input=Path.Combine(directory,"layout.ini");
+                }
                 if(!File.Exists(input)||new FileInfo(input).Length>4096)return;
                 foreach(string line in File.ReadAllLines(input))
                 {
@@ -79,6 +88,11 @@ namespace HardwarePanel
                             break;
                         case "follow": Follow=value!="0";break;
                         case "eco": Eco=value!="0";break;
+                        case "style":
+                            int style;if(int.TryParse(value,out style)&&style>=0&&style<=2)Style=style;
+                            break;
+                        case "motion": Motion=value!="0";break;
+                        case "language": if(Array.IndexOf(L.Codes,value)>=0)Language=value;break;
                         case "screen":
                             int screen;
                             if(int.TryParse(value,out screen) && screen>=-2 && screen<=9999)Target=screen;
@@ -106,6 +120,7 @@ namespace HardwarePanel
                     "fields="+Plans[0].Encode(),"game="+Plans[1].Encode(),"office="+Plans[2].Encode(),
                     "simple="+Plans[3].Encode(),"second="+Plans[4].Encode(),"profile="+Profile,"return="+ReturnScreen,
                     "follow="+(Follow?1:0),"eco="+(Eco?1:0),
+                    "language="+Language,"style="+Style,"motion="+(Motion?1:0),
                     "dockX="+DockX.ToString("0.##",CultureInfo.InvariantCulture),
                     "dockY="+DockY.ToString("0.##",CultureInfo.InvariantCulture),
                     "opacity="+Opacity.ToString(CultureInfo.InvariantCulture)});
@@ -113,7 +128,7 @@ namespace HardwarePanel
         }
     }
 
-    internal sealed class OptionMenu
+    internal sealed partial class OptionMenu
     {
         readonly Popup flyout=new Popup {AllowsTransparency=true,StaysOpen=false};
         readonly PanelWindow owner;
@@ -122,7 +137,7 @@ namespace HardwarePanel
         HistoryPage history;
         WarningPanel alarmPage;
         internal void RefreshAlarmHistory(){if(flyout.IsOpen&&alarmPage!=null)alarmPage.ShowRecent(owner.RecentAlarms);}
-        internal OptionMenu(PanelWindow host){owner=host;flyout.Closed+=delegate{sensors=null;history=null;alarmPage=null;owner.Options.Details=false;};}
+        internal OptionMenu(PanelWindow host){owner=host;flyout.Closed+=delegate{sensors=null;history=null;alarmPage=null;owner.Options.Details=false;status=reason=null;Array.Clear(choices,0,choices.Length);};}
         internal void Dismiss(){flyout.IsOpen=false;}
         internal void RefreshSensors()
         {
@@ -180,11 +195,11 @@ namespace HardwarePanel
         }
         void Item(string icon,string name,string shortcut,Action action,bool selected=false)
         {
-            var row=U.Grid(26,-1,0);row.Width=194;
+            var row=U.Grid(26,-1,0);row.Width=L.English?224:194;
             U.Place(row,U.Icon(icon,selected?U.Teal:U.Muted,16));
             U.Place(row,U.Pad(U.T(name,12.5,selected?U.Teal:U.White),6),1);
             U.Place(row,U.Pad(U.T(shortcut,11.5,U.Muted,false,true),0,0,4),2);
-            var item=U.Btn(row,name,delegate{Dismiss();action();},212,33);
+            var item=U.Btn(row,name,delegate{Dismiss();action();},L.English?242:212,33);
             item.ToolTip=null;content.Children.Add(item);
         }
         void Line(){content.Children.Add(U.Pad(U.RuleH(),8,5,8,5));}
@@ -205,35 +220,37 @@ namespace HardwarePanel
         {
             var options=owner.Options;
             content=U.Stack(false);
-            Item(options.Compact?"full":"fold",options.Compact?"展开完整面板":"切换到迷你条","Ctrl+M",owner.ToggleMode);
-            Item("pin",options.Pinned?"已置顶 · 点击取消":"窗口置顶","Ctrl+T",owner.TogglePin,options.Pinned);
-            Item("layers","显示方案 · "+Layouts.Names[options.Profile],"Ctrl+P",OpenProfiles);
-            Item("grid","自定义显示","Ctrl+D",OpenFields);
-            Item("chart","历史曲线","Ctrl+L",OpenHistory);
-            Item("chip","主板与传感器","Ctrl+S",owner.OpenSensors);
-            Item("meter","报警设置","Ctrl+A",owner.OpenAlarms);
+            Item("max",L.T("最大化概览"),"Ctrl+Enter",owner.ShowDashboard);
+            Item(options.Compact?"full":"fold",options.Compact?L.T("展开完整面板"):L.T("切换到迷你条"),"Ctrl+M",owner.ToggleMode);
+            Item("pin",options.Pinned?L.T("已置顶 · 点击取消"):L.T("窗口置顶"),"Ctrl+T",owner.TogglePin,options.Pinned);
+            Item("layers",L.T("显示方案 · ")+L.T(Layouts.Names[options.Profile]),"Ctrl+P",OpenProfiles);
+            Item("grid",L.T("自定义显示"),"Ctrl+D",OpenFields);
+            Item("layers",L.English?"Language & style":L.T("外观与语言")+" / EN","Ctrl+E",OpenAppearance);
+            Item("chart",L.T("历史曲线"),"Ctrl+L",OpenHistory);
+            Item("chip",L.T("主板与传感器"),"Ctrl+S",owner.OpenSensors);
+            Item("meter",L.T("报警设置"),"Ctrl+A",owner.OpenAlarms);
             Line();
             int target=options.Target;
             var current=Displays.Requested(screens,target);
-            string status=target==Displays.Auto?"显示位置":current==null?"显示位置  ·  等待副屏连接":"显示位置  ·  屏幕 "+current.Number;
+            string status=target==Displays.Auto?L.T("显示位置"):current==null?L.T("显示位置  ·  等待副屏连接"):L.T("显示位置  ·  屏幕 ")+current.Number;
             if(target==Displays.Auto)
                 target=Displays.At(screens,new Rect(owner.Left,owner.Top,owner.Width,owner.Height)).Primary?Displays.Primary:Displays.Secondary;
             content.Children.Add(U.Pad(U.T(status,11.5,current==null && options.Target!=Displays.Auto?U.Amber:U.Muted),11,3,0,4));
-            Item("display","主屏","Ctrl+1",delegate{owner.MoveTo(Displays.Primary);},target==Displays.Primary);
-            Item("display","优先副屏","Ctrl+2",delegate{owner.MoveTo(Displays.Secondary);},target==Displays.Secondary);
+            Item("display",L.T("主屏"),"Ctrl+1",delegate{owner.MoveTo(Displays.Primary);},target==Displays.Primary);
+            Item("display",L.T("优先副屏"),"Ctrl+2",delegate{owner.MoveTo(Displays.Secondary);},target==Displays.Secondary);
             if(screens.Length>2 || options.Target>0)
             foreach(var s in screens)
             {
                 if(s.Primary && options.Target!=s.Number)continue;
                 var n=s.Number;
-                Item("display","屏幕 "+n,s.SizeText,delegate{owner.MoveTo(n);},target==n);
+                Item("display",L.T("屏幕 ")+n,s.SizeText,delegate{owner.MoveTo(n);},target==n);
             }
             Line();
-            Group("网速单位",new[]{"KB/s · MB/s","Kbps · Mbps"},options.Bits?1:0,x=>owner.SetBits(x==1));
+            Group(L.T("网速单位"),new[]{"KB/s · MB/s","Kbps · Mbps"},options.Bits?1:0,x=>owner.SetBits(x==1));
             content.Children.Add(WarningPanel.Transparency(options,owner.SetOpacity));
             Line();
-            Item("hide","隐藏到系统托盘","Ctrl+H",owner.HideToTray);
-            Item("close","退出桌面监控","Alt+F4",owner.Close);
+            Item("hide",L.T("隐藏到系统托盘"),"Ctrl+H",owner.HideToTray);
+            Item("close",L.T("退出桌面监控"),"Alt+F4",owner.Close);
             content.PreviewKeyDown+=delegate(object sender,KeyEventArgs e)
             {
                 if(e.Key==Key.Escape){Dismiss();e.Handled=true;}
@@ -244,7 +261,7 @@ namespace HardwarePanel
         {
             if(flyout.IsOpen){Dismiss();return;}
             var panel=Build(owner.Screens());
-            if(panel.Child.DesiredSize.Height==0)panel.Measure(new Size(240,double.PositiveInfinity));
+            if(panel.Child.DesiredSize.Height==0)panel.Measure(new Size(L.English?270:240,double.PositiveInfinity));
             var height=Math.Max(180,owner.WorkingArea().Height-28);
             if(panel.DesiredSize.Height>height)
                 flyout.Child=new ScrollViewer {Content=panel,Height=height,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};

@@ -54,9 +54,9 @@ namespace HardwarePanel
         internal static StackPanel Transparency(Preferences options,Action<int> set)
         {
             var label=U.T((100-options.Opacity)+"%",12,U.Teal,true,true);
-            var heading=Heading("背景透明度",label);
-            var slider=Range(0,100,100-options.Opacity,"背景透明度",v=>{label.Text=v+"%";set(100-v);});
-            slider.ToolTip="只改变背景透明度，保留文字和图标";
+            var heading=Heading(L.T("背景透明度"),label);
+            var slider=Range(0,100,100-options.Opacity,L.T("背景透明度"),v=>{label.Text=v+"%";set(100-v);});
+            slider.ToolTip=L.T("只改变背景透明度，保留文字和图标");
             return U.Pad(U.Stack(false,heading,U.Pad(slider,0,3)),11,5,11,0);
         }
         internal Border Build(string history="",Sample sample=null)
@@ -64,8 +64,8 @@ namespace HardwarePanel
             var stack=U.Stack(false);
             var header=U.Grid(26,-1,30);
             U.Place(header,U.Icon("meter",U.Teal,19));
-            U.Place(header,U.Pad(U.T("报警设置",15,U.White,true),4),1);
-            U.Place(header,U.Btn(U.Icon("close",U.Muted,16),"关闭",close,29,29),2);
+            U.Place(header,U.Pad(U.T(L.T("报警设置"),15,U.White,true),4),1);
+            U.Place(header,U.Btn(U.Icon("close",U.Muted,16),L.T("关闭窗口"),close,29,29),2);
             stack.Children.Add(U.Pad(header,0,0,0,6));
             stack.Children.Add(U.RuleH());
             for(int j=0;j<4;j++)
@@ -73,19 +73,19 @@ namespace HardwarePanel
                 int i=j;
                 var line=U.Grid(25,-1,0,58);
                 U.Place(line,U.Icon(new[]{"chip","ram","chip","gpu"}[i],i<2?U.Teal:U.Lilac,16));
-                U.Place(line,U.T(AlarmSettings.Labels[i],13,U.White,true),1);
+                U.Place(line,U.T(L.T(AlarmSettings.Labels[i]),13,U.White,true),1);
                 string unit=i<2?"%":" °C";
                 var number=U.Place(line,U.T(config.Limit[i]+unit,13,U.Text,true,true),2);
-                var slider=Range(AlarmSettings.Min(i),AlarmSettings.Max(i),config.Limit[i],AlarmSettings.Labels[i],
+                var slider=Range(AlarmSettings.Min(i),AlarmSettings.Max(i),config.Limit[i],L.T(AlarmSettings.Labels[i]),
                     v=>{number.Text=v+unit;config.Limit[i]=v;change();});
                 Button button=null;
                 Action refresh=delegate{
                     bool enabled=config.Enabled[i];
-                    button.Content=U.T(enabled?"开启":"关闭",11.5,enabled?U.Teal:U.Muted,true);
+                    button.Content=U.T(enabled?L.T("开启"):L.T("关闭"),11.5,enabled?U.Teal:U.Muted,true);
                     button.Background=enabled?U.Faint(U.Teal,26):U.Soft;
                     slider.IsEnabled=enabled;slider.Opacity=enabled?1:0.32;number.Opacity=slider.Opacity;
                 };
-                button=U.Btn(null,"切换"+AlarmSettings.Labels[i]+"报警",delegate{
+                button=U.Btn(null,L.T("切换")+L.T(AlarmSettings.Labels[i])+L.T("报警"),delegate{
                     config.Enabled[i]=!config.Enabled[i];refresh();change();
                 },46,23);
                 refresh();U.Place(line,U.Right(button),3);
@@ -97,31 +97,31 @@ namespace HardwarePanel
             {
                 int i=j;
                 int current=i==0?config.LoadSeconds:config.HeatSeconds;
-                string title=i==0?"高占用持续时间":"高温持续时间";
-                var label=U.T(current+" 秒",12,U.Text);
+                string title=i==0?L.T("高占用持续时间"):L.T("高温持续时间");
+                var label=U.T(current+L.T(" 秒"),12,U.Text);
                 stack.Children.Add(Heading(title,label));
                 stack.Children.Add(U.Pad(Range(2,i==0?120:60,current,title,v=>{
                     if(i==0)config.LoadSeconds=v;else config.HeatSeconds=v;
-                    label.Text=v+" 秒";change();
+                    label.Text=v+L.T(" 秒");change();
                 }),0,1,0,5));
             }
-            var note=U.T("达到阈值后持续计时。同一项每分钟最多通知一次，回落 5 个百分点或 5 °C 后解除。",11.5,U.Muted);
+            var note=U.T(L.T("达到阈值后持续计时。同一项每分钟最多通知一次，回落 5 个百分点或 5 °C 后解除。"),11.5,U.Muted);
             note.LineHeight=18;note.TextWrapping=TextWrapping.Wrap;
             stack.Children.Add(U.Pad(note,0,2,0,10));
             if(sample!=null && ((!sample.CpuTemp.HasValue && config.Enabled[2])||(!sample.GpuTemp.HasValue && config.Enabled[3])))
             {
                 var missing=(!sample.CpuTemp.HasValue&&config.Enabled[2]?"CPU ":"")+(!sample.GpuTemp.HasValue&&config.Enabled[3]?"GPU ":"");
-                var offline=U.T(missing+"温度暂无读数，无法触发对应报警。",11.5,U.Amber);
+                var offline=U.T(missing+L.T("温度暂无读数，无法触发对应报警。"),11.5,U.Amber);
                 offline.TextWrapping=TextWrapping.Wrap;
                 stack.Children.Add(U.Pad(offline,0,0,0,9));
             }
             if(!string.IsNullOrEmpty(history))
             {
-                stack.Children.Add(U.Box(U.Stack(false,U.T("最近报警  ·  本次运行",12,U.Text,true),
+                stack.Children.Add(U.Box(U.Stack(false,U.T(L.T("最近报警  ·  本次运行"),12,U.Text,true),
                     U.Pad(recent=U.T(history,11.5,U.Amber),0,5)),U.Canvas,8,12,8));
                 stack.Children.Add(U.Pad(U.RuleH(),0,6,0,6));
             }
-            stack.Children.Add(U.Btn(U.T("发送测试通知",12.5,U.Teal,true),"发送测试通知",test,double.NaN,32,U.Soft));
+            stack.Children.Add(U.Btn(U.T(L.T("发送测试通知"),12.5,U.Teal,true),L.T("发送测试通知"),test,double.NaN,32,U.Soft));
             var box=U.Box(stack,U.Top,14,16,12,U.Track);box.Width=336;
             return box;
         }

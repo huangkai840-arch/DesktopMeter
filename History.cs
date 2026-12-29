@@ -115,10 +115,10 @@ namespace HardwarePanel
         }
         internal Border Build()
         {
-            var host=U.Stack(false,Layouts.Heading("chart","历史曲线",close));
+            var host=U.Stack(false,Layouts.Heading("chart",L.T("历史曲线"),close));
             var row=U.Grid(0,-1,0);
-            U.Place(row,U.Stack(true,modes[0]=Choice("温度",0,true),modes[1]=Choice("占用率",1,true)));
-            U.Place(row,U.Stack(true,spans[0]=Choice("5 分",0,false),spans[1]=Choice("15 分",1,false),spans[2]=Choice("1 小时",2,false)),2);
+            U.Place(row,U.Stack(true,modes[0]=Choice(L.T("温度"),0,true),modes[1]=Choice(L.T("占用率"),1,true)));
+            U.Place(row,U.Stack(true,spans[0]=Choice(L.T("5 分"),0,false),spans[1]=Choice(L.T("15 分"),1,false),spans[2]=Choice(L.T("1 小时"),2,false)),2);
             host.Children.Add(U.Pad(row,0,13,0,13));
             plot.Hover=Inspect;
             host.Children.Add(U.Box(plot,U.Canvas,10,8,6,U.Track));
@@ -128,7 +128,7 @@ namespace HardwarePanel
             host.Children.Add(legend);
             host.Children.Add(U.Pad(U.RuleH(),0,10,0,9));
             host.Children.Add(note);
-            host.Children.Add(U.Pad(U.T("移动鼠标查看读数。缺失的采样留空，退出后清除。",11.5,U.Muted),0,4));
+            host.Children.Add(U.Pad(U.T(L.T("移动鼠标查看读数。缺失的采样留空，退出后清除。"),11.5,U.Muted),0,4));
             var box=U.Box(host,U.Top,14,15,14,U.Track);box.Width=404;Update();return box;
         }
         static void Style(Button[] buttons,int on)
@@ -155,18 +155,18 @@ namespace HardwarePanel
                 var line=U.Grid(16,56,-1,0);
                 var peak=set.Select(x=>x.Get(index)).Max();
                 U.Place(line,U.Dot(HistoryPlot.Colors[j],7));
-                U.Place(line,U.T(new[]{"CPU","GPU","内存"}[j],12.5,U.Text,true),1);
+                U.Place(line,U.T(new[]{"CPU","GPU",L.T("内存")}[j],12.5,U.Text,true),1);
                 values[j]=U.Place(line,U.T("",14,HistoryPlot.Colors[j],true,true),2);
-                U.Place(line,U.T("峰值  "+RateLabel.Numeric(peak,unit),12,U.Muted),3);
+                U.Place(line,U.T(L.T("峰值  ")+RateLabel.Numeric(peak,unit),12,U.Muted),3);
                 legend.Children.Add(U.Pad(line,4,4,4,4));
             }
-            note.Text=set.Length==0?"正在等待硬件采样":set.Length+" 个采样点   ·   "+(plot.Mode==0?"温度  0 – 125 °C":"占用率  0 – 100%")+"   ·   最长保留 1 小时";
+            note.Text=set.Length==0?L.T("正在等待硬件采样"):set.Length+L.T(" 个采样点   ·   ")+(plot.Mode==0?L.T("温度  0 – 125 °C"):L.T("占用率  0 – 100%"))+L.T("   ·   最长保留 1 小时");
             plot.Select(plot.CursorIndex>=0&&plot.CursorIndex<set.Length?plot.CursorIndex:-1);
         }
         void Inspect(int index)
         {
             var set=plot.Points;
-            stamp.Text=index<0?"最新采样":set[index].Time.ToString("HH:mm:ss");
+            stamp.Text=index<0?L.T("最新采样"):set[index].Time.ToString("HH:mm:ss");
             int row=index<0?set.Length-1:index;
             for(int i=0;i<(plot.Mode==0?2:3);i++)
                 values[i].Text=row<0?"—":RateLabel.Numeric(set[row].Get(plot.Mode*2+i),plot.Mode==0?" °C":"%");

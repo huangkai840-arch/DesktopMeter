@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -29,7 +29,7 @@ namespace HardwarePanel
                 return key;
             }
         }
-        internal string Detail {get{return Source+"  ·  "+Label;}}
+        internal string Detail {get{return L.T(Source)+"  ·  "+L.T(Label);}}
         internal string Number
         {
             get{return RateLabel.Numeric(Value,Kind==Metric.Temperature?" °C":Kind==Metric.Fan?" RPM":" %",Kind==Metric.Fan?"#,##0":"0");}
@@ -157,7 +157,7 @@ namespace HardwarePanel
         internal string Describe(int slot)
         {
             var p=Selected[slot];
-            return p!=null?p.Detail:string.IsNullOrEmpty(Override[slot])?"未检测到  ·  点击选择":"所选传感器离线";
+            return p!=null?p.Detail:string.IsNullOrEmpty(Override[slot])?L.T("未检测到  ·  点击选择"):L.T("所选传感器离线");
         }
         internal void NativeReadings(Sample s)
         {

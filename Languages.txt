@@ -1,0 +1,318 @@
+﻿# Simplified | Traditional | English. ~ represents a space and \n a newline.
+桌面监控|桌面監控|DesktopMeter
+主板与传感器|主機板與感測器|Sensors
+主板与传感器、屏幕位置和显示选项|主機板與感測器、螢幕位置及顯示選項|Settings and display options
+自定义显示|自訂顯示|Customize
+显示方案|顯示配置|Profiles
+显示方案 ·~|顯示配置 ·~|Profile ·~
+历史曲线|歷史曲線|History
+报警设置|警示設定|Alerts
+切换到迷你条|切換到迷你列|Mini bar
+展开完整面板|展開完整面板|Full panel
+已置顶 · 点击取消|已置頂 · 點選取消|Unpin
+窗口置顶|視窗置頂|Always on top
+显示位置|顯示位置|Display
+显示位置  ·  等待副屏连接|顯示位置  ·  等待副螢幕連接|Waiting for second display
+显示位置  ·  屏幕~|顯示位置  ·  螢幕~|Display ·~
+屏幕~|螢幕~|Display~
+屏幕|螢幕|Display
+主屏|主螢幕|Primary
+~· 主屏|~· 主螢幕|~· Primary
+~· 副屏|~· 副螢幕|~· Secondary
+优先副屏|優先副螢幕|Secondary
+网速单位|網速單位|Speed units
+背景透明度|背景透明度|Background transparency
+隐藏到系统托盘|隱藏到通知區域|Hide to tray
+退出桌面监控|結束桌面監控|Quit
+内存|記憶體|RAM
+显存|顯示記憶體|VRAM
+帧时|幀時|Time
+主面板|主面板|Panel
+迷你条|迷你列|Mini bar
+下载速度|下載速度|Download
+上传速度|上傳速度|Upload
+累计下载|累計下載|Total down
+累计上传|累計上傳|Total up
+总下载|總下載|Down
+总上传|總上傳|Up
+CPU 占用|CPU 使用率|CPU load
+CPU 温度|CPU 溫度|CPU temp
+CPU 风扇|CPU 風扇|CPU fan
+CPU 频率|CPU 頻率|CPU clock
+GPU 占用|GPU 使用率|GPU load
+GPU 温度|GPU 溫度|GPU temp
+GPU 风扇|GPU 風扇|GPU fan
+GPU 频率|GPU 頻率|GPU clock
+GPU 功耗|GPU 功耗|GPU power
+内存占用|記憶體使用率|RAM load
+已用内存|已用記憶體|RAM used
+显存占用|顯存使用率|VRAM load
+已用显存|已用顯存|VRAM used
+屏幕刷新率|螢幕更新率|Refresh
+前台帧率|前景幀率|Frame rate
+平均帧时|平均幀時|Frame time
+前台程序|前景程式|Active app
+绘图状态|繪圖狀態|Rendering
+保留网速曲线|保留網速曲線|Keep speed charts
+显示网速曲线|顯示網速曲線|Show speed charts
+切换网速曲线|切換網速曲線|Toggle speed charts
+主面板至少需要一项数据。|主面板至少需要一項資料。|Select at least one metric for the panel.
+请为迷你条选择两项数据。|請為迷你列選擇兩項資料。|Select two metrics for the mini bar.
+选两项，按顺序从左到右显示。再选一项会替换最早选中的一项。|選兩項，依順序從左到右顯示。再選一項會替換最早選中的項目。|Choose two metrics. A new selection replaces the first one.
+当前使用经典布局。点击项目切换到自选布局，数字表示显示顺序。|目前使用經典版面。點選項目切換到自訂版面，數字代表顯示順序。|Classic layout. Select metrics to customize the order.
+已选~|已選~|Selected~
+~项，按数字排序。取消后再选可移到末尾。隐藏数据不影响报警。|~項，依數字排序。取消後再選可移到最末。隱藏資料不影響警示。|. Deselect and reselect to move to the end. Alerts stay active.
+应用|套用|Apply
+关闭|關閉|Off
+开启|開啟|On
+恢复默认|還原預設|Reset
+恢复当前页默认值|還原目前頁面預設值|Reset this tab
+我的面板|我的面板|Personal
+游戏|遊戲|Gaming
+办公|辦公|Work
+极简|極簡|Minimal
+副屏|副螢幕|Secondary
+保留原来的布局与自选项目|保留原來的版面與自選項目|Your saved layout and metrics
+前台帧率、平均帧时、温度与负载|前景幀率、平均幀時、溫度與負載|FPS, frame time, temperatures and load
+网络曲线、CPU 与内存|網路曲線、CPU 與記憶體|Network charts, CPU and RAM
+单行网速条，双击展开精简面板|單列網速，按兩下展開精簡面板|Mini bar. Double-click for details
+移到副屏，展示网络与硬件数据|移到副螢幕，顯示網路與硬體資訊|Show network and hardware on display 2
+每套方案单独记住自选数据。|每種配置分別儲存自選項目。|Each profile remembers your selection.
+刷新率跟随小窗所在屏幕|更新率跟隨小視窗所在螢幕|Follow display refresh rate
+节能采样|節能取樣|Energy-saving polling
+节能时优先使用齐全的原厂读数，减少重复采集。报警和手动绑定保持有效。|節能時優先使用完整的原廠讀數，減少重複取樣。警示和手動指定依然有效。|Reuse native readings when available. Alerts and sensor choices stay active.
+已开启|已開啟|On
+已关闭|已關閉|Off
+等待前台|等待前景|Waiting
+采样中|取樣中|Sampling
+无法读取|無法讀取|Unavailable
+无帧数据|無幀資料|No frames
+渲染中|算繪中|Active
+温度|溫度|Temp
+占用率|使用率|Load
+5 分|5 分|5 min
+15 分|15 分|15 min
+1 小时|1 小時|1 hour
+峰值~~|峰值~~|Peak~~
+移动鼠标查看读数。缺失的采样留空，退出后清除。|移動滑鼠查看讀數。缺少的取樣留空，結束後清除。|Hover to inspect. Gaps indicate missing data. Cleared on exit.
+正在等待硬件采样|正在等待硬體取樣|Waiting for hardware data
+~个采样点~~~·~~~|~個取樣點~~~·~~~|~samples~~~·~~~
+温度  0 – 125 °C|溫度  0 – 125 °C|0 – 125 °C
+占用率  0 – 100%|使用率  0 – 100%|0 – 100%
+~~~·~~~最长保留 1 小时|~~~·~~~最多保留 1 小時|~~~·~~~Last hour
+最新采样|最新取樣|Latest
+未连接|未連線|Offline
+不可用|無法使用|N/A
+以太网|乙太網路|Ethernet
+多网卡|多張網卡|Multiple
+当前无法读取网卡计数器|目前無法讀取網卡計數器|Network counters unavailable
+没有活动的无线或有线网卡|沒有連線中的無線或有線網卡|No active network adapter
+暂无可比较的进程|暫無可比較的處理程序|No comparable processes
+未报告主板型号|未提供主機板型號|Unknown board
+机械革命 EC|機械革命 EC|MECHREVO EC
+机械革命 EC  ·  已连接|機械革命 EC  ·  已連線|MECHREVO EC connected
+未检测到  ·  点击选择|未偵測到  ·  點選指定|Not found · Select
+所选传感器离线|所選感測器離線|Sensor offline
+处理器|處理器|CPU
+独立显卡|獨立顯示卡|Discrete GPU
+显卡|顯示卡|GPU
+未连接机械革命控制台驱动（|未連接機械革命控制台驅動程式（|MECHREVO driver unavailable (
+机械革命传感器暂不可用|機械革命感測器暫時無法使用|MECHREVO sensors unavailable
+部分传感器未返回有效读数|部分感測器未回傳有效讀數|Some sensors are unavailable
+传感器访问被拒绝，请检查控制台驱动|存取感測器遭拒，請檢查控制台驅動程式|Access denied. Check the OEM driver
+等待读取|等待读取|Waiting
+内置 LHM|內建 LHM|Bundled LHM
+内置采集未发现设备|內建偵測未找到裝置|No devices found
+内置采集暂不可用|內建偵測暫時無法使用|Hardware reader unavailable
+LHM 未连接，请检查本机 8085 端口|LHM 未連線，請檢查本機 8085 連接埠|Check LHM on local port 8085
+返回|返回|Back
+选择~|選擇~|Select~
+自动识别|自動辨識|Automatic
+按传感器名称与来源匹配|依感測器名稱與來源配對|Match sensor name and source
+暂无可选读数。连接本机传感器后，返回并重新打开此列表。|暫無可選讀數。連接本機感測器後，返回並重新開啟此清單。|No readings yet. Connect your sensors and reopen this list.
+仅指定这一项的来源。请选择对应部件，所选来源离线时显示“—”。|只指定這一項的來源。請選擇對應零件，所選來源離線時顯示「—」。|Select a sensor for this metric. Offline sources show a dash.
+正在检测|正在偵測|Detecting
+已指定~~·~~|已指定~~·~~|Manual~~·~~
+正在读取本机传感器|正在讀取本機感測器|Reading sensors
+已匹配~|已配對~|Matched~
+~个风扇读数可选|~個風扇讀數可選|~fan readings
+点击上方项目可更换传感器。选择会保存在本机，程序不会调整风扇转速。|點選上方項目可更換感測器。選擇會儲存在本機，程式不會調整風扇轉速。|Select a metric to change its source. Choices are saved locally. Fan speed is never adjusted.
+。也可启用 HWiNFO 的共享内存。|。也可啟用 HWiNFO 的共用記憶體。|. You can also enable shared memory in HWiNFO.
+点击项目手动匹配。缺少读数时，可启用 HWiNFO 共享内存，或在 Libre Hardware Monitor 开启本机 Web 服务（127.0.0.1:8085）。|點選項目手動配對。缺少讀數時，可啟用 HWiNFO 共用記憶體，或在 Libre Hardware Monitor 開啟本機 Web 服務（127.0.0.1:8085）。|Select a metric to map it manually. For missing readings, enable HWiNFO shared memory or the Libre Hardware Monitor web service on 127.0.0.1:8085.
+
+只改变背景透明度，保留文字和图标|只改變背景透明度，保留文字與圖示|Keep text and icons fully visible
+报警|警示|Alert
+切换|切換|Toggle~
+~秒|~秒|~s
+高占用持续时间|高使用率持續時間|High load duration
+高温持续时间|高溫持續時間|High temperature duration
+达到阈值后持续计时。同一项每分钟最多通知一次，回落 5 个百分点或 5 °C 后解除。|達到門檻後持續計時。同一項每分鐘最多通知一次，回落 5 個百分點或 5 °C 後解除。|One alert per minute per metric. Clears 5 percentage points or 5 °C below the threshold.
+温度暂无读数，无法触发对应报警。|溫度暫無讀數，無法觸發對應警示。|temperature unavailable. Alert suspended.
+最近报警  ·  本次运行|最近警示  ·  本次執行|Recent alerts · This session
+发送测试通知|傳送測試通知|Send test notification
+（持续~|（持續~|~(for~
+~秒）|~秒）|~s)
+本次累计|本次累計|Session
+本次启动以来的|本次啟動以來的|Session total ·~
+下载|下載|Download
+上传|上傳|Upload
+流量，退出时清零|流量，結束後歸零|. Cleared on exit.
+温度~~~|溫度~~~|Temperature~~~
+\n风扇~~~|\n風扇~~~|\nFan~~~
+\nCtrl + S   主板与传感器|\nCtrl + S   主機板與感測器|\nCtrl + S   Sensors
+连接中|連線中|Connecting
+切换置顶|切換置頂|Always on top
+收起为迷你条   Ctrl+M|收合為迷你列   Ctrl+M|Mini bar   Ctrl+M
+展开桌面监控   Ctrl+M|展開桌面監控   Ctrl+M|Expand   Ctrl+M
+取消置顶   Ctrl+T|取消置頂   Ctrl+T|Unpin   Ctrl+T
+窗口置顶   Ctrl+T|視窗置頂   Ctrl+T|Always on top   Ctrl+T
+Windows 前台进程绘图统计 · 最近采样间隔的平均值\n无可用帧计数时显示 —，不以屏幕刷新率代替|Windows 前景程式繪圖統計 · 最近取樣區間的平均值\n無法取得幀數時顯示 —，不以螢幕更新率代替|Foreground rendering over the last interval.\nA dash means frame statistics are unavailable.
+\n网速取自本机网卡的实时收发流量|\n網速來自本機網卡的即時收發流量|\nLive traffic on local adapters
+\n本次下载~|\n本次下載~|\nDownloaded~
+~~~~本次上传~|~~~~本次上傳~|~~~~Uploaded~
+\n双击展开，右键设置|\n按兩下展開，按右鍵設定|\nDouble-click to expand. Right-click for settings.
+内存~~|記憶體~~|RAM~~
+显存~~|顯存~~|VRAM~~
+屏幕刷新率不可用|無法讀取螢幕更新率|Refresh rate unavailable
+\n\nCPU 占用前三~~~·~~~|\n\nCPU 使用率前三~~~·~~~|\n\nTop CPU processes~~~·~~~
+\n\n内存工作集前三~~~·~~~|\n\n記憶體工作集前三~~~·~~~|\n\nTop working sets~~~·~~~
+\n正在统计…|\n正在統計…|\nCollecting…
+进程数据不可用|無法取得處理程序資料|Process data unavailable
+\n内存\n|\n記憶體\n|\nRAM\n
+桌面监控 · 高占用报警|桌面監控 · 高使用率警示|DesktopMeter · High load
+桌面监控 · 硬件报警|桌面監控 · 硬體警示|DesktopMeter · Hardware alert
+桌面监控 · 测试通知|桌面監控 · 測試通知|DesktopMeter · Test
+这是一条测试消息，无需处理。|這是測試訊息，無須處理。|This is a test notification.
+托盘不可用，真实报警将通过面板高亮提醒。|通知區域無法使用，警示將顯示在面板上。|Tray unavailable. Alerts will appear on the panel.
+等待副屏连接，暂时显示在主屏。|等待副螢幕連接，暫時顯示在主螢幕。|Using the primary display until a second one connects.
+显示桌面监控|顯示桌面監控|Show DesktopMeter
+切换面板 / 迷你条|切換面板 / 迷你列|Toggle mini bar
+报警设置与记录|警示設定與記錄|Alerts and history
+移回主屏右下角|移回主螢幕右下角|Move to primary display
+移到副屏右下角|移到副螢幕右下角|Move to second display
+退出|結束|Quit
+桌面监控 ·~|桌面監控 ·~|DesktopMeter ·~
+报警 ·~|警示 ·~|Alert ·~
+等待网卡更新|等待網卡更新|Waiting for network data
+等待硬件更新|等待硬體更新|Waiting for sensors
+待更新|待更新|Waiting
+正在更新|正在更新|Updating
+暂时无法读取显卡数据|暫時無法讀取顯示卡資料|GPU unavailable
+暂时无法读取主板数据|暫時無法讀取主機板資料|Board unavailable
+请使用 --screen secondary、--screen primary 或 --screen 2。|請使用 --screen secondary、--screen primary 或 --screen 2。|Use --screen secondary, --screen primary or --screen 2.
+请先从托盘退出旧版桌面监控，再启动本版本。|請先從通知區域結束舊版桌面監控，再啟動此版本。|Quit the previous version from the tray before starting this version.
+无法运行桌面监控。\n|無法執行桌面監控。\n|DesktopMeter could not start.\n
+外观与语言|外觀與語言|Appearance & language
+界面语言|介面語言|Language
+跟随系统|跟隨系統|System
+极简透明|極簡透明|Minimal
+轻盈玻璃|輕盈玻璃|Light glass
+系统毛玻璃|系統毛玻璃|Acrylic
+纯色背景，无过渡动画|純色背景，無過場動畫|Flat color, no animation
+静态渐变和高光，推荐日常使用|靜態漸層和高光，建議日常使用|Static tint and soft highlights
+由 Windows 合成背景模糊|由 Windows 合成背景模糊|System blur on supported PCs
+视觉效果|視覺效果|Window style
+当前效果|目前效果|Active style
+交互动效|互動動畫|Motion
+悬停渐变和短暂报警提示|懸停漸變及短暫警示提示|Hover fades and brief alert pulses
+电池供电，暂用极简效果与节能采样|電池供電，暫用極簡效果與節能取樣|On battery · Minimal style and reduced polling
+游戏方案，暂时关闭视觉特效|遊戲配置，暫時關閉視覺特效|Gaming · Visual effects paused
+高对比度模式，使用纯色背景|高對比模式，使用純色背景|High contrast · Solid background
+开启 Windows 透明效果后可用|開啟 Windows 透明效果後可用|Turn on Windows transparency for Acrylic
+系统不支持毛玻璃，使用轻盈玻璃|系統不支援毛玻璃，使用輕盈玻璃|Acrylic unavailable · Using light glass
+背景完全透明，已暂停模糊|背景完全透明，已暫停模糊|Transparent background · Blur paused
+使用电池或游戏方案时自动切换到极简效果，结束后恢复。|使用電池或遊戲配置時自動切換至極簡效果，結束後還原。|Uses Minimal on battery or in the Gaming profile. Restores your choice automatically.
+关闭窗口|關閉視窗|Close
+动效跟随系统设置|動畫跟隨系統設定|Motion follows Windows settings
+当前使用电池，节能采样已自动开启。|正在使用電池，已自動啟用節能取樣。|Reduced polling is active while on battery.
+
+# Expanded hardware dashboard
+最大化概览|最大化概覽|Dashboard
+硬件监控|硬體監控|DesktopMeter
+实时概览|即時概覽|Overview
+硬件详情|硬體詳細資料|Hardware
+导出记录|匯出記錄|Export CSV
+导出最近 15 分钟的数据  Ctrl+S|匯出最近 15 分鐘的資料  Ctrl+S|Export up to 15 minutes of data  Ctrl+S
+悬浮窗|浮動視窗|Widget
+返回悬浮窗  Esc|返回浮動視窗  Esc|Back to widget  Esc
+最大化|最大化|Maximize
+最小化|最小化|Minimize
+还原|還原|Restore
+读取电源状态|讀取電源狀態|Reading power
+正在连接|正在連線|Connecting
+调整大窗刷新间隔|調整大視窗更新間隔|Change dashboard refresh interval
+每 2 秒|每 2 秒|Every 2 s
+每 4 秒|每 4 秒|Every 4 s
+每 10 秒|每 10 秒|Every 10 s
+冻结画面|凍結畫面|Freeze
+继续刷新|繼續更新|Resume
+已冻结|已凍結|Frozen
+冻结画面，报警继续运行  Ctrl+P|凍結畫面，警示仍會運作  Ctrl+P|Freeze view and keep alerts active  Ctrl+P
+监测中|監測中|Live
+有缺项|部分缺值|Partial data
+当前有线与无线网络接口合计下载 / 上传速率|有線與無線網路的下載與上傳速率總和|Combined download and upload rates
+读取系统盘|讀取系統磁碟|Reading system disk
+查看所有本地磁盘|查看所有本機磁碟|View all local disks
+系统盘剩余~|系統磁碟剩餘~|System disk free~~
+查看磁盘|查看磁碟|View disks
+已开机~|已開機~|Uptime~~
+~天~|~天~|d~
+~小时~|~小時~|h~
+~分钟|~分鐘|m
+已接电源|已接電源|Plugged in
+正在充电|正在充電|Charging
+使用电池|使用電池|On battery
+电源状态未知|電源狀態不明|Power unknown
+正在等待读数，请稍后再导出|等候讀數中，請稍後再匯出|Waiting for the first reading
+已导出 {0} 条采样记录|已匯出 {0} 筆資料|Exported {0} samples
+无法保存文件。|無法儲存檔案。|Could not save the file.
+无法打开硬件概览|無法開啟硬體概覽|Could not open the hardware dashboard
+表盘范围 0 至 110 °C，数字显示实时读数|儀表範圍 0 至 110 °C，數字為即時讀數|Gauge range 0 to 110 °C. The number shows the measured value.
+正在读取传感器…|正在讀取感測器…|Reading sensors…
+这段时间没有可用读数|這段時間沒有可用讀數|No readings in this interval
+正在检测显卡|正在偵測顯示卡|Detecting GPU
+处理器温度|處理器溫度|CPU temp
+显卡温度|顯示卡溫度|GPU temp
+使用率|使用率|Load
+风扇转速|風扇轉速|Fan speed
+运行频率|運作頻率|Clock
+显卡功耗|顯示卡功耗|Power
+Windows 性能计数器估算值|Windows 效能計數器估算值|Estimated from Windows performance counters
+NVIDIA 驱动报告的显卡功耗|NVIDIA 驅動程式回報的顯示卡功耗|Power reported by the NVIDIA driver
+性能计数器暂不可用|效能計數器暫時無法使用|Performance counter unavailable
+系统内存|系統記憶體|System RAM
+独立显存|獨立顯示記憶體|Dedicated VRAM
+已用内存 / Windows 可用的物理内存总量|已用記憶體 / Windows 可用的實體記憶體總量|In use / total physical memory available to Windows
+已用显存 / 独立显卡显存总量|已用顯示記憶體 / 獨立顯示卡記憶體總量|In use / total dedicated graphics memory
+显示器刷新率|螢幕更新率|Refresh rate
+性能趋势|效能趨勢|Performance
+峰值|峰值|Peak
+图中所选时间段内的最高读数|所選時間範圍內的最高讀數|Highest readings in the selected period
+选择趋势图的时间范围|選擇趨勢圖的時間範圍|Chart time range
+近 1 分钟|近 1 分鐘|Last 1 min
+近 5 分钟|近 5 分鐘|Last 5 min
+近 15 分钟|近 15 分鐘|Last 15 min
+设备参数|裝置規格|Device specifications
+主机型号|電腦型號|Device
+主板型号|主機板型號|Motherboard
+操作系统|作業系統|Operating system
+BIOS 版本|BIOS 版本|BIOS version
+核心与线程|核心與執行緒|CPU topology
+~核心~~/~~|~核心~~/~~|~cores~~/~~
+~线程|~執行緒|~threads
+~条|~條|~modules
+已安装内存|已安裝記憶體|Installed RAM
+显卡型号|顯示卡型號|Graphics
+显卡核心频率|顯示卡核心頻率|GPU clock
+显卡驱动|顯示卡驅動程式|GPU driver
+当前显示器|目前螢幕|Display
+传感器来源|感測器來源|Sensor sources
+本地磁盘|本機磁碟|Local disks
+正在读取|正在讀取|Reading
+橙色表示该分区的可用空间不足 10%|橙色表示該分割區可用空間不足 10%|Orange indicates less than 10% free space
+暂无数据|尚無資料|No data
+~个分区|~個分割區|~volumes
+系统|系統|System
+可用~~|可用~~|Free~~
+已使用~~|已使用~~|Used~~
+本地时间,CPU温度(°C),GPU温度(°C),CPU风扇(RPM),GPU风扇(RPM),CPU使用率(%),GPU使用率(%),CPU估算频率(GHz),GPU核心频率(MHz),GPU功耗(W),已用内存(GB),总内存(GB),已用显存(GB),总显存(GB),刷新率(Hz),水平像素,垂直像素,下载(KB/s),上传(KB/s),电量(%),采样中断|本機時間,CPU溫度(°C),GPU溫度(°C),CPU風扇(RPM),GPU風扇(RPM),CPU使用率(%),GPU使用率(%),CPU估計頻率(GHz),GPU核心頻率(MHz),GPU功耗(W),已用記憶體(GB),總記憶體(GB),已用顯存(GB),總顯存(GB),更新率(Hz),水平像素,垂直像素,下載(KB/s),上傳(KB/s),電量(%),取樣中斷|Local time,CPU temp (°C),GPU temp (°C),CPU fan (RPM),GPU fan (RPM),CPU load (%),GPU load (%),CPU clock estimate (GHz),GPU clock (MHz),GPU power (W),RAM used (GB),RAM total (GB),VRAM used (GB),VRAM total (GB),Refresh (Hz),Width (px),Height (px),Download (KB/s),Upload (KB/s),Battery (%),Gap

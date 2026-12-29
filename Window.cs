@@ -11,17 +11,20 @@ using Drawing=System.Drawing;
 
 namespace HardwarePanel
 {
-    internal sealed class PanelWindow : Window
+    internal sealed partial class PanelWindow : Window
     {
         internal readonly Preferences Options;
-        internal readonly Widget View;
+        internal Widget View{get;private set;}
         readonly OptionMenu menu;
         readonly Warnings warnings=new Warnings();
         internal readonly HistoryBuffer Trends=new HistoryBuffer();
         volatile DisplaySlot screen;
         volatile bool frameActive;
-        string cpuTop="",ramTop="";
-        internal string RecentAlarms{get{return warnings.Recent+cpuTop+ramTop;}}
+        string cpuTop="",ramTop="",cpuStamp="",ramStamp="";
+        static string Ranking(string title,string time,string data){
+            return time==""?"":L.T(title)+time+(data==null?L.T("\n正在统计…"):"\n"+L.T(data));
+        }
+        internal string RecentAlarms{get{return L.Alert(warnings.Recent)+Ranking("\n\nCPU 占用前三   ·   ",cpuStamp,cpuTop)+Ranking("\n\n内存工作集前三   ·   ",ramStamp,ramTop);}}
         internal void SelectPlan(int index)
         {
             if(index<0||index>=Options.Plans.Length)return;
@@ -31,6 +34,7 @@ namespace HardwarePanel
                     (Displays.At(Screens(),new Rect(Left,Top,Width,Height)).Primary?Displays.Primary:Displays.At(Screens(),new Rect(Left,Top,Width,Height)).Number):Options.Target;
             }
             Options.Profile=index;
+            RefreshStyle();
             if(Options.Compact!=(index==3))ToggleMode();
             ApplyFields();
             if(index==4)MoveTo(Displays.Secondary);
@@ -41,7 +45,7 @@ namespace HardwarePanel
         internal void RefreshScreen()
         {
             var list=Screens();
-            screen=Options.Follow?Displays.At(list,new Rect(Left,Top,Width,Height)):Displays.Home(list);
+            screen=Options.Follow?Displays.At(list,ReadingBounds()):Displays.Home(list);
             if(View.LastSample!=null){
                 Displays.ReadMode(View.LastSample,screen);
                 View.Accept(View.LastSample);View.PaintWarnings(warnings);
@@ -49,24 +53,24 @@ namespace HardwarePanel
         }
         void OnAlarm(string message,bool cpu,bool ram)
         {
-            if(!cpu&&!ram){Notify("桌面监控 · 硬件报警",message);return;}
+            if(!cpu&&!ram){Notify(L.T("桌面监控 · 硬件报警"),message);return;}
             string stamp=DateTime.Now.ToString("HH:mm:ss");
-            if(cpu)cpuTop="\n\nCPU 占用前三   ·   "+stamp+"\n正在统计…";
-            if(ram)ramTop="\n\n内存工作集前三   ·   "+stamp+"\n正在统计…";
+            if(cpu){cpuStamp=stamp;cpuTop=null;}
+            if(ram){ramStamp=stamp;ramTop=null;}
             ThreadPool.QueueUserWorkItem(delegate{
                 var result=ProcessStats.Capture(cpu,ram);
                 Post(delegate{
                     string extra="";
                     if(cpu){
                         string text=string.IsNullOrEmpty(result.Cpu)?"进程数据不可用":result.Cpu;
-                        cpuTop="\n\nCPU 占用前三   ·   "+stamp+"\n"+text;extra+="\nCPU\n"+text;
+                        cpuTop=text;extra+="\nCPU\n"+L.T(text);
                     }
                     if(ram){
                         string text=string.IsNullOrEmpty(result.Memory)?"进程数据不可用":result.Memory;
-                        ramTop="\n\n内存工作集前三   ·   "+stamp+"\n"+text;extra+="\n内存\n"+text;
+                        ramTop=text;extra+=L.T("\n内存\n")+L.T(text);
                     }
                     menu.RefreshAlarmHistory();
-                    Notify("桌面监控 · 高占用报警",message+extra);
+                    Notify(L.T("桌面监控 · 高占用报警"),message+extra);
                 });
             });
         }
@@ -92,7 +96,7 @@ namespace HardwarePanel
             Options=options;
             persist.Tick+=delegate{persist.Stop();Save();};
             testing=forTests;
-            Title="桌面监控";FontFamily=U.Body;FontSize=13;
+            Title=L.T("桌面监控");FontFamily=U.Body;FontSize=13;
             WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
             WindowStartupLocation=WindowStartupLocation.Manual;
             AllowsTransparency=true;Background=Brushes.Transparent;
@@ -100,13 +104,13 @@ namespace HardwarePanel
             UseLayoutRounding=true;
             TextOptions.SetTextRenderingMode(this,TextRenderingMode.Grayscale);
             menu=new OptionMenu(this);
-            View=new Widget(TogglePin,ToggleMode,delegate{menu.Open(false);},Close);
-            View.Configure(Options.Data);SetView(); ApplyStyle();
+            View=new Widget(TogglePin,ToggleMode,delegate{menu.Open(false);},Close,null,ShowDashboard);
+            View.Configure(Options.Data);SetView(); ApplyStyle();ReadSystemStyle();
             Rect work=SystemParameters.WorkArea;
             Left=double.IsNaN(Options.Left)?work.Right-Width-18:Options.Left;
             Top=double.IsNaN(Options.Top)?work.Bottom-Height-18:Options.Top;
             SourceInitialized+=delegate{PlaceOnScreen();};
-            reflow.Tick+=delegate{reflow.Stop();if(IsVisible && WindowState!=WindowState.Minimized)PlaceOnScreen();};
+            reflow.Tick+=delegate{reflow.Stop();if(Dashboard!=null){RefreshScreen();Dashboard.RenderLatest(true);}else if(IsVisible && WindowState!=WindowState.Minimized)PlaceOnScreen();};
             Loaded+=delegate
             {
                 if(loaded)return;loaded=true;
@@ -114,6 +118,8 @@ namespace HardwarePanel
                 {
                     CreateTray();
                     SystemEvents.DisplaySettingsChanged+=DisplayChanged;
+                    SystemEvents.PowerModeChanged+=PowerChanged;
+                    SystemEvents.UserPreferenceChanged+=SystemStyleChanged;
                 }
                 UpdateActivity();
                 BeginSampling();
@@ -124,7 +130,13 @@ namespace HardwarePanel
             {
                 if(persist.IsEnabled){persist.Stop();Save();}
                 closing=true;stop.Set();watchdog.Stop();reflow.Stop();
-                if(!testing)SystemEvents.DisplaySettingsChanged-=DisplayChanged;
+                if(!testing){
+                    SystemEvents.DisplaySettingsChanged-=DisplayChanged;
+                    SystemEvents.PowerModeChanged-=PowerChanged;
+                    SystemEvents.UserPreferenceChanged-=SystemStyleChanged;
+                }
+                if(Dashboard!=null)Dashboard.Close();
+                backdrop.Dispose();
                 menu.Dismiss();
                 DisposeTray();
                 if(network!=null)network.Join(300);
@@ -140,13 +152,15 @@ namespace HardwarePanel
         void OnShortcut(object sender,KeyEventArgs e)
         {
             if(Keyboard.Modifiers!=ModifierKeys.Control || e.IsRepeat)return;
-            if(e.Key==Key.M)ToggleMode();
+            if(e.Key==Key.Enter)ShowDashboard();
+            else if(e.Key==Key.M)ToggleMode();
             else if(e.Key==Key.T)TogglePin();
             else if(e.Key==Key.H)HideToTray();
             else if(e.Key==Key.S)OpenSensors();
             else if(e.Key==Key.A)OpenAlarms();
             else if(e.Key==Key.D)menu.OpenFields();
             else if(e.Key==Key.P)menu.OpenProfiles();
+            else if(e.Key==Key.E)menu.OpenAppearance();
             else if(e.Key==Key.L)menu.OpenHistory();
             else if(e.Key==Key.D1 || e.Key==Key.NumPad1)MoveTo(Displays.Primary);
             else if(e.Key==Key.D2 || e.Key==Key.NumPad2)MoveTo(Displays.Secondary);
@@ -157,6 +171,7 @@ namespace HardwarePanel
         {
             Topmost=!testing && Options.Pinned;
             View.Appearance(Options.Pinned,Options.Opacity/100.0,Options.Bits);
+            if(StyleNow!=null)RefreshStyle();
         }
         void Save()
         {
@@ -185,7 +200,7 @@ namespace HardwarePanel
         internal void SetOpacity(int percent)
         {
             Options.Opacity=Math.Max(0,Math.Min(100,percent));
-            View.SetBackgroundOpacity(Options.Opacity/100.0);
+            RefreshStyle();
             SaveSoon();
         }
         internal void OpenAlarms(){menu.OpenAlarms();}
@@ -193,7 +208,7 @@ namespace HardwarePanel
         {
             warnings.Reset();View.PaintWarnings(warnings);UpdateActivity();UpdateTray();SaveSoon();
         }
-        internal void TryAlarm(){Notify("桌面监控 · 测试通知","这是一条测试消息，无需处理。",true);}
+        internal void TryAlarm(){Notify(L.T("桌面监控 · 测试通知"),L.T("这是一条测试消息，无需处理。"),true);}
         void Notify(string title,string message,bool demo=false)
         {
             if(testing)return;
@@ -202,7 +217,7 @@ namespace HardwarePanel
                 try{tray.ShowBalloonTip(6000,title,message,demo?Forms.ToolTipIcon.Info:Forms.ToolTipIcon.Warning);return;}
                 catch(Exception){}
             }
-            if(demo)MessageBox.Show(this,"托盘不可用，真实报警将通过面板高亮提醒。","桌面监控");
+            if(demo)MessageBox.Show(this,L.T("托盘不可用，真实报警将通过面板高亮提醒。"),L.T("桌面监控"));
         }
         internal void ApplyFields()
         {
@@ -220,6 +235,7 @@ namespace HardwarePanel
             Height=Options.Compact?Widget.StripHeight:View.Full.Height;
             Content=Options.Compact?View.Strip:View.Full;
             View.Mini=Options.Compact;View.PaintNetwork();
+            if(!View.Mini && View.LastSample!=null){View.Accept(View.LastSample);View.PaintWarnings(warnings);}
         }
         internal void ToggleMode()
         {
@@ -250,16 +266,18 @@ namespace HardwarePanel
         }
         internal void MoveTo(int target)
         {
-            if(target==Displays.Auto){Reveal();return;}
+            if(target==Displays.Dashboard){ShowDashboard();return;}
+            if(target==Displays.Auto){if(Dashboard!=null)ShowDashboard();else Reveal();return;}
             menu.Dismiss();
             Options.Target=target;
             Options.DockX=Options.DockY=-19;
-            if(!IsVisible)Show();
+            if(!IsVisible&&Dashboard==null)Show();
             if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
             PlaceOnScreen();Save();
+            if(Dashboard!=null){RelocateDashboard();return;}
             if(!testing && Displays.Requested(Screens(),target)==null)
             {
-                var tip=new System.Windows.Controls.ToolTip {Content="等待副屏连接，暂时显示在主屏。",PlacementTarget=this,
+                var tip=new System.Windows.Controls.ToolTip {Content=L.T("等待副屏连接，暂时显示在主屏。"),PlacementTarget=this,
                     Placement=System.Windows.Controls.Primitives.PlacementMode.Top,StaysOpen=true};
                 var timeout=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
                 timeout.Tick+=delegate{timeout.Stop();tip.IsOpen=false;};
@@ -268,7 +286,7 @@ namespace HardwarePanel
         }
         void DisplayChanged(object sender,EventArgs e)
         {
-            Post(delegate{menu.Dismiss();reflow.Stop();reflow.Start();});
+            Post(delegate{menu.Dismiss();ReadSystemStyle();reflow.Stop();reflow.Start();});
         }
         void MouseDownForDrag(object sender,MouseButtonEventArgs e)
         {
@@ -298,16 +316,18 @@ namespace HardwarePanel
                 icon=Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
                 if(icon==null)throw new InvalidOperationException();
                 var context=new Forms.ContextMenuStrip();
-                context.Items.Add("显示桌面监控",null,delegate{Reveal();});
-                context.Items.Add("切换面板 / 迷你条",null,delegate{ToggleMode();Reveal();});
-                context.Items.Add("显示方案",null,delegate{Reveal();menu.OpenProfiles();});
-                context.Items.Add("历史曲线",null,delegate{Reveal();menu.OpenHistory();});
-                context.Items.Add("自定义显示",null,delegate{Reveal();menu.OpenFields();});
-                context.Items.Add("报警设置与记录",null,delegate{Reveal();OpenAlarms();});
-                context.Items.Add("移回主屏右下角",null,delegate{MoveTo(Displays.Primary);});
-                context.Items.Add("移到副屏右下角",null,delegate{MoveTo(Displays.Secondary);});
+                context.Items.Add(L.T("显示桌面监控"),null,delegate{Reveal();});
+                context.Items.Add(L.T("最大化概览"),null,delegate{ShowDashboard();});
+                context.Items.Add(L.T("切换面板 / 迷你条"),null,delegate{Reveal();ToggleMode();});
+                context.Items.Add(L.T("显示方案"),null,delegate{Reveal();menu.OpenProfiles();});
+                context.Items.Add(L.T("历史曲线"),null,delegate{Reveal();menu.OpenHistory();});
+                context.Items.Add(L.T("外观与语言")+(L.English?"":" / Language"),null,delegate{Reveal();menu.OpenAppearance();});
+                context.Items.Add(L.T("自定义显示"),null,delegate{Reveal();menu.OpenFields();});
+                context.Items.Add(L.T("报警设置与记录"),null,delegate{Reveal();OpenAlarms();});
+                context.Items.Add(L.T("移回主屏右下角"),null,delegate{MoveTo(Displays.Primary);});
+                context.Items.Add(L.T("移到副屏右下角"),null,delegate{MoveTo(Displays.Secondary);});
                 context.Items.Add(new Forms.ToolStripSeparator());
-                context.Items.Add("退出",null,delegate{Close();});
+                context.Items.Add(L.T("退出"),null,delegate{Close();});
                 tray=new Forms.NotifyIcon {Icon=icon,Text=Title,ContextMenuStrip=context,Visible=true};
                 tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){
                     if(e.Button==Forms.MouseButtons.Left){if(IsVisible)HideToTray();else Reveal();}
@@ -330,8 +350,8 @@ namespace HardwarePanel
             if(tray==null)return;
             var f=View.History.Current;
             if(f==null)return;
-            string title="桌面监控 · "+f.Link+"\n↓ "+RateLabel.Rate(f.Down,Options.Bits)+"    ↑ "+RateLabel.Rate(f.Up,Options.Bits);
-            if(warnings.Current.Length>0)title="报警 · "+warnings.Current;
+            string title=L.T("桌面监控 · ")+L.T(f.Link)+"\n↓ "+RateLabel.Rate(f.Down,Options.Bits)+"    ↑ "+RateLabel.Rate(f.Up,Options.Bits);
+            if(warnings.Current.Length>0)title=L.T("报警 · ")+L.Alert(warnings.Current);
             tray.Text=title.Length>63?title.Substring(0,63):title;
         }
         internal void HideToTray()
@@ -343,6 +363,7 @@ namespace HardwarePanel
         internal void Reveal()
         {
             if(closing)return;
+            if(Dashboard!=null){Dashboard.Close();return;}
             if(!IsVisible)Show();
             if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
             PlaceOnScreen();View.PaintNetwork();
@@ -357,16 +378,18 @@ namespace HardwarePanel
         {
             bool visible=!Options.Compact && IsVisible && WindowState!=WindowState.Minimized;
             bool mini=Options.Compact&&IsVisible&&WindowState!=WindowState.Minimized;
+            Options.Quiet=(!visible&&Dashboard==null) || Options.Profile==1;
+            RefreshStyle();
             bool frames=(visible||mini)&&Options.Data.NeedsFrames(mini);
             if(frames!=frameActive){frameActive=frames;View.SetFrames(new FrameSample());}
-            bool next=Options.Alarms.Any || visible || (mini && Options.Data.HardwareBar);
-            bool light=!visible && next && !(mini&&Options.Data.ThermalBar) && !Options.Alarms.Enabled[2] && !Options.Alarms.Enabled[3];
+            bool next=Dashboard!=null || Options.Alarms.Any || visible || (mini && Options.Data.HardwareBar);
+            bool light=Dashboard==null&&!visible && next && !(mini&&Options.Data.ThermalBar) && !Options.Alarms.Enabled[2] && !Options.Alarms.Enabled[3];
             if(next==hardwareActive && light==loadOnly)return;
             hardwareSession++;
             loadOnly=light;
             hardwareActive=next;
             if(next && View.LastSample!=null)
-                View.Accept(new Sample{EcStatus="正在更新",GpuStatus="正在更新"});
+                View.Accept(new Sample{EcStatus=L.T("正在更新"),GpuStatus=L.T("正在更新")});
             changed.Set();
         }
         void BeginSampling()
@@ -374,17 +397,19 @@ namespace HardwarePanel
             watchdog.Tick+=delegate
             {
                 long now=(long)Native.GetTickCount64();
-                Trends.Trim(now);
+                Trends.Trim(now);Log.Trim(now);
+                if(BatteryOverride==null&&Options.OnBattery!=VisualPolicy.Saving())ReadSystemStyle();
                 if(hardwareActive && View.LastSample!=null && now-View.LastSample.Millis>6500 && View.LastSample.Millis>0)
                 {
-                    View.Accept(new Sample{EcStatus="等待硬件更新",GpuStatus="等待硬件更新"});
+                    View.Accept(new Sample{EcStatus=L.T("等待硬件更新"),GpuStatus=L.T("等待硬件更新")});
                     warnings.Reset();View.PaintWarnings(warnings);UpdateTray();
+                    if(Dashboard!=null)Dashboard.RenderLatest(true);
                     menu.RefreshSensors();
                 }
                 var f=View.History.Current;
                 if(f!=null && now-f.Millis>5000)
                 {
-                    View.Accept(new NetFrame{Time=DateTime.Now,Millis=now,Link="待更新",Description="等待网卡更新",Gap=true,
+                    View.Accept(new NetFrame{Time=DateTime.Now,Millis=now,Link=L.T("待更新"),Description=L.T("等待网卡更新"),Gap=true,
                         Downloaded=f.Downloaded,Uploaded=f.Uploaded});
                     UpdateTray();
                 }
@@ -407,6 +432,7 @@ namespace HardwarePanel
                 Post(delegate{
                     if(frameActive&&rendering!=null)View.SetFrames(rendering);
                     if(IsVisible)View.Accept(frame);else View.History.Add(frame);
+                    if(Dashboard!=null)Dashboard.UpdateNetwork(frame);
                     UpdateTray();
                 });
                 var elapsed=(long)Native.GetTickCount64()-start;
@@ -435,12 +461,13 @@ namespace HardwarePanel
                                 if(hardwareActive && session==hardwareSession)
                                 {
                                     if(sourceScreen!=screen)Displays.ReadMode(sample,screen);
-                                    Trends.Add(sample);
+                                    Trends.Add(sample);Log.Add(sample,View.History.Current);
                                     if(IsVisible)View.Accept(sample);else View.LastSample=sample;
                                     menu.RefreshSensors();HardwareReads++;
                                     string warning=warnings.Observe(sample,Options.Alarms);
                                     View.PaintWarnings(warnings);UpdateTray();
-                                    if(warning.Length>0)OnAlarm(warning,warnings.CpuAlert,warnings.RamAlert);
+                                    if(Dashboard!=null)Dashboard.RenderLatest();
+                                    if(warning.Length>0){if(IsVisible)View.Pulse();OnAlarm(L.Alert(warning),warnings.CpuAlert,warnings.RamAlert);}
                                 }
                             });
                             long elapsed=(long)Native.GetTickCount64()-start;
@@ -454,7 +481,8 @@ namespace HardwarePanel
                         if(hardwareActive && session==hardwareSession)
                         {
                             warnings.Reset();View.PaintWarnings(warnings);UpdateTray();
-                            View.Accept(new Sample{EcStatus="暂时无法读取主板数据",GpuStatus="暂时无法读取显卡数据"});
+                            View.Accept(new Sample{EcStatus=L.T("暂时无法读取主板数据"),GpuStatus=L.T("暂时无法读取显卡数据")});
+                            if(Dashboard!=null)Dashboard.RenderLatest(true);
                         }
                     });
                     if(WaitHandle.WaitAny(signals,5000)==0)return;

@@ -1,4 +1,4 @@
-﻿DesktopMeter 1.4.0 - third party notices
+﻿DesktopMeter 1.6.0 - third party notices
 
 The unmodified LibreHardwareMonitorLib.dll (NuGet 0.9.6, Windows x64 net472)
 is provided under MPL 2.0. Copyright LibreHardwareMonitor and contributors.

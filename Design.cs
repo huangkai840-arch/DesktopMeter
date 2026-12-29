@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,7 +22,9 @@ namespace HardwarePanel
             Teal=Hex("45E0C1"), Lilac=Hex("AB99FF"), Blue=Hex("6DBBFF"), 
             Amber=Hex("FFBC73"), Red=Hex("FF797A"), Good=Hex("58DBA6"), 
             RedButton=Hex("BA3945"), Ink=Hex("092329"), Soft=Hex("1D2938");
-        internal static readonly FontFamily Body=new FontFamily("Microsoft YaHei UI"),
+        internal static FontFamily Body {get{return L.Traditional?TraditionalBody:L.English?Number:ChineseBody;}}
+        static readonly FontFamily TraditionalBody=new FontFamily("Microsoft JhengHei UI"),ChineseBody=new FontFamily("Microsoft YaHei UI");
+        internal static readonly FontFamily
             Number=new FontFamily("Segoe UI"), Strong=new FontFamily("Segoe UI Semibold");
         internal static SolidColorBrush Faint(SolidColorBrush c,byte a)
         {
@@ -31,7 +33,7 @@ namespace HardwarePanel
         }
         internal static TextBlock T(string str,double size,Brush brush,bool bold=false,bool numeric=false)
         {
-            return new TextBlock { Text=str,FontFamily=numeric?(bold?Strong:Number):Body,FontWeight=bold && !numeric?FontWeights.Bold:FontWeights.Normal,
+            return new TextBlock { Text=L.T(str),FontFamily=numeric?(bold?Strong:Number):Body,FontWeight=bold && !numeric?FontWeights.Bold:FontWeights.Normal,
                 Foreground=brush,FontSize=size,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis };
         }
         internal static StackPanel Stack(bool horizontal, params UIElement[] items)
@@ -124,8 +126,11 @@ namespace HardwarePanel
                 Stroke=Ink,StrokeThickness=2.9,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round});
             return new Viewbox {Child=g,Width=size,Height=size,VerticalAlignment=VerticalAlignment.Center};
         }
+        static ControlTemplate basicTemplate;
         static ControlTemplate Template(Brush over,double radius)
         {
+            bool basic=over==Hover&&radius==7;
+            if(basic&&basicTemplate!=null)return basicTemplate;
             var t=new ControlTemplate(typeof(Button));
             var b=new FrameworkElementFactory(typeof(Border));
             b.Name="Surface";
@@ -140,13 +145,14 @@ namespace HardwarePanel
             highlight.Setters.Add(new Setter(System.Windows.Controls.Border.BackgroundProperty,over,"Surface"));t.Triggers.Add(highlight);
             var pressed=new Trigger{Property=Button.IsPressedProperty,Value=true};
             pressed.Setters.Add(new Setter(UIElement.OpacityProperty,0.72));t.Triggers.Add(pressed);
+            if(basic)basicTemplate=t;
             return t;
         }
         internal static Button Btn(UIElement content,string label,Action action,double w=double.NaN,double h=32,Brush bg=null,Brush hover=null,double r=7)
         {
             var b=new Button { Content=content,Width=w,Height=h,Background=bg??Brushes.Transparent,Cursor=Cursors.Hand,
-                Template=Template(hover??Hover,r),ToolTip=label,VerticalAlignment=VerticalAlignment.Center,Focusable=true };
-            AutomationProperties.SetName(b,label);
+                Template=Template(hover??Hover,r),ToolTip=L.T(label),VerticalAlignment=VerticalAlignment.Center,Focusable=true };
+            AutomationProperties.SetName(b,L.T(label));
             ToolTipService.SetInitialShowDelay(b,550);
             b.Click+=delegate { action(); };
             return b;

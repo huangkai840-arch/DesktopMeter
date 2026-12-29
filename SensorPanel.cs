@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,9 +23,9 @@ namespace HardwarePanel
             var stack=U.Stack(false);
             var header=U.Grid(32,-1,32);
             if(slot<0)U.Place(header,U.Center(U.Icon("chip",U.Teal,20)));
-            else U.Place(header,U.Btn(U.Icon("back",U.Teal),"返回",()=>page(-1),30,30));
-            U.Place(header,U.Pad(U.T(slot<0?"主板与传感器":"选择 "+SensorMap.Labels[slot],15,U.White,true),4),1);
-            U.Place(header,U.Btn(U.Icon("close",U.Muted,16),"关闭",dismiss,30,30),2);
+            else U.Place(header,U.Btn(U.Icon("back",U.Teal),L.T("返回"),()=>page(-1),30,30));
+            U.Place(header,U.Pad(U.T(slot<0?L.T("主板与传感器"):L.T("选择 ")+L.T(SensorMap.Labels[slot]),15,U.White,true),4),1);
+            U.Place(header,U.Btn(U.Icon("close",U.Muted,16),L.T("关闭窗口"),dismiss,30,30),2);
             stack.Children.Add(U.Pad(header,3,0,1,7));
             if(slot<0)
             {
@@ -54,7 +54,7 @@ namespace HardwarePanel
                     var caret=U.Icon("down",U.Muted,14);
                     caret.LayoutTransform=new RotateTransform(-90);
                     U.Place(row,U.Right(caret),3);
-                    var b=U.Btn(row,"选择 "+SensorMap.Labels[i],()=>page(index),332,52);
+                    var b=U.Btn(row,L.T("选择 ")+L.T(SensorMap.Labels[i]),()=>page(index),332,52);
                     b.ToolTip=null;stack.Children.Add(b);
                 }
                 stack.Children.Add(U.Pad(U.RuleH(),10,6,10,9));
@@ -68,7 +68,7 @@ namespace HardwarePanel
                 var map=sample==null?null:sample.Sensors;
                 var mode=preferences.SensorKeys[slot];
                 Action<string> apply=key=>{choose(slot,key);page(-1);};
-                stack.Children.Add(Choice("自动识别","按传感器名称与来源匹配","",string.IsNullOrEmpty(mode),()=>apply(null)));
+                stack.Children.Add(Choice(L.T("自动识别"),L.T("按传感器名称与来源匹配"),"",string.IsNullOrEmpty(mode),()=>apply(null)));
                 stack.Children.Add(U.Pad(U.RuleH(),10,6,10,6));
                 var kind=SensorMap.Fan(slot)?Metric.Fan:Metric.Temperature;
                 int count=0;
@@ -76,11 +76,11 @@ namespace HardwarePanel
                 foreach(var reading in map.Items.Where(r=>r.Kind==kind).OrderByDescending(r=>r.Key==mode).ThenBy(r=>r.Source).ThenBy(r=>r.Label))
                 {
                     var item=reading;
-                    stack.Children.Add(Choice(item.Label,item.Source+"  ·  "+item.Device,item.Number,item.Key==mode,()=>apply(item.Key)));
+                    stack.Children.Add(Choice(L.T(item.Label),L.T(item.Source)+"  ·  "+item.Device,item.Number,item.Key==mode,()=>apply(item.Key)));
                     count++;
                 }
-                var desc=U.T(count==0?"暂无可选读数。连接本机传感器后，返回并重新打开此列表。":
-                    "仅指定这一项的来源。请选择对应部件，所选来源离线时显示“—”。",11.5,U.Muted);
+                var desc=U.T(count==0?L.T("暂无可选读数。连接本机传感器后，返回并重新打开此列表。"):
+                    L.T("仅指定这一项的来源。请选择对应部件，所选来源离线时显示“—”。"),11.5,U.Muted);
                 desc.TextWrapping=TextWrapping.Wrap;
                 stack.Children.Add(U.Pad(desc,12,7,12,8));
             }
@@ -110,15 +110,15 @@ namespace HardwarePanel
             {
                 var r=map==null?null:map.Selected[i];
                 if(r!=null)count++;
-                names[i].Text=map==null?"正在检测":(string.IsNullOrEmpty(map.Override[i])?"":"已指定  ·  ")+map.Describe(i);
+                names[i].Text=map==null?L.T("正在检测"):(string.IsNullOrEmpty(map.Override[i])?"":L.T("已指定  ·  "))+map.Describe(i);
                 names[i].ToolTip=r==null?names[i].Text:r.Detail+"\n"+r.Device;
                 values[i].Text=r==null?"—":r.Number;
             }
-            summary.Text=map==null?"正在读取本机传感器":"已匹配 "+count+" / 4  ·  "+map.Items.Count(r=>r.Kind==Metric.Fan)+" 个风扇读数可选";
+            summary.Text=map==null?L.T("正在读取本机传感器"):L.T("已匹配 ")+count+" / 4  ·  "+map.Items.Count(r=>r.Kind==Metric.Fan)+L.T(" 个风扇读数可选");
             summary.Foreground=count==4?U.Teal:U.Amber;
-            hint.Text=count==4?"点击上方项目可更换传感器。选择会保存在本机，程序不会调整风扇转速。":
-                map!=null && !string.IsNullOrEmpty(map.Status)?map.Status+"。也可启用 HWiNFO 的共享内存。":
-                "点击项目手动匹配。缺少读数时，可启用 HWiNFO 共享内存，或在 Libre Hardware Monitor 开启本机 Web 服务（127.0.0.1:8085）。";
+            hint.Text=count==4?L.T("点击上方项目可更换传感器。选择会保存在本机，程序不会调整风扇转速。"):
+                map!=null && !string.IsNullOrEmpty(map.Status)?L.T(map.Status)+L.T("。也可启用 HWiNFO 的共享内存。"):
+                L.T("点击项目手动匹配。缺少读数时，可启用 HWiNFO 共享内存，或在 Libre Hardware Monitor 开启本机 Web 服务（127.0.0.1:8085）。");
         }
     }
 }

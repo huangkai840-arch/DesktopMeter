@@ -16,7 +16,15 @@ namespace HardwarePanel
             Watts, RamUsed, RamTotal, VramUsed, VramTotal;
         internal int Width, Height, Hz;
         internal string Display="主屏";
-        internal bool EcGpu;
+        internal bool EcGpu,OnAC,Charging,Gap;
+        internal int Battery=-1;
+        internal double? Down,Up;
+        internal double? Value(int mode, bool cpu)
+        {
+            if (mode == 1) return cpu ? CpuRpm : GpuRpm;
+            if (mode == 2) return cpu ? CpuLoad : GpuLoad;
+            return cpu ? CpuTemp : GpuTemp;
+        }
         internal SensorMap Sensors;
         internal double? NvidiaFan;
         internal string EcStatus = "等待读取", GpuStatus = "等待读取", Card, Driver;
@@ -134,7 +142,9 @@ namespace HardwarePanel
             if(again!=a)b=Read(h,low);
             return Rpm(again,b);
         }
-        internal void ReadInto(Sample s)
+        double? previousCpu,previousGpu;
+        long lastFan;
+        internal void ReadInto(Sample s,int fanInterval=0)
         {
             if(!supported){s.EcStatus="";return;}
             // The OEM handle requires both access flags even for its read-only sensor request.
@@ -142,6 +152,7 @@ namespace HardwarePanel
             {
                 if(h.IsInvalid)
                 {
+                    previousCpu=previousGpu=null;
                     int code=Marshal.GetLastWin32Error();
                     s.EcStatus=code==5?"传感器访问被拒绝，请检查控制台驱动":"未连接机械革命控制台驱动（"+code+"）";
                     return;
@@ -153,8 +164,15 @@ namespace HardwarePanel
                     int? gpu=Read(h,GpuSensor);
                     if(gpu>0 && gpu<=125){s.GpuTemp=gpu;s.EcGpu=true;}
                 }
-                s.CpuRpm=Tachometer(h,CpuHi,CpuLo);
-                s.GpuRpm=Tachometer(h,GpuHi,GpuLo);
+                // Never reuse temperature data. Poll fan tachometers less often in economy mode.
+                if(fanInterval>0 && previousCpu.HasValue && previousGpu.HasValue &&
+                    s.Millis>=lastFan && s.Millis-lastFan<fanInterval && s.CpuTemp.HasValue){
+                    s.CpuRpm=previousCpu;s.GpuRpm=previousGpu;
+                }else{
+                    previousCpu=s.CpuRpm=Tachometer(h,CpuHi,CpuLo);
+                    previousGpu=s.GpuRpm=Tachometer(h,GpuHi,GpuLo);
+                    lastFan=s.Millis;
+                }
                 if(!s.CpuTemp.HasValue && s.CpuRpm==0 && s.GpuRpm==0) s.CpuRpm=s.GpuRpm=null;
                 s.EcStatus=s.CpuTemp.HasValue && s.CpuRpm.HasValue && s.GpuRpm.HasValue ?
                     "机械革命 EC  ·  已连接":"部分传感器未返回有效读数";

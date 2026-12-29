@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net.NetworkInformation;
 
 namespace HardwarePanel
@@ -23,7 +23,8 @@ namespace HardwarePanel
         {
             Check(NetworkMeter.Eligible(NetworkInterfaceType.Wireless80211, "Intel(R) Wi-Fi 6 AX201"), "Wi-Fi");
             Check(NetworkMeter.Eligible(NetworkInterfaceType.Ethernet, "Realtek PCIe GbE"), "Ethernet");
-            Check(!NetworkMeter.Eligible(NetworkInterfaceType.Loopback, "Local") &&
+            Check(!NetworkMeter.Eligible(NetworkInterfaceType.Ethernet, "WAN Miniport (IP)") &&
+                  !NetworkMeter.Eligible(NetworkInterfaceType.Loopback, "Local") &&
                   !NetworkMeter.Eligible(NetworkInterfaceType.Tunnel, "Remote") &&
                   !NetworkMeter.Eligible(NetworkInterfaceType.Ethernet, "Hyper-V Virtual Ethernet Adapter") &&
                   !NetworkMeter.Eligible(NetworkInterfaceType.Ethernet, "TAP-Windows Adapter V9"), "filter");

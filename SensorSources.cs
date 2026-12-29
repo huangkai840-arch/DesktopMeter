@@ -17,7 +17,7 @@ namespace HardwarePanel
             internal long Started;
         }
         volatile Snapshot last;
-        readonly Integrated direct=new Integrated();
+        Integrated direct;
         volatile bool closed;
         int pending;
         internal SensorSources(Machine m){machine=m;}
@@ -148,7 +148,7 @@ namespace HardwarePanel
                     var current=new Snapshot{Started=(long)Native.GetTickCount64()};
                     current.Map.Board=machine.Mainboard;
                     if(closed)return;
-                    try{direct.Read(current.Map);}catch(Exception){current.Map.Status="内置采集暂不可用";}
+                    try{if(direct==null)direct=new Integrated();direct.Read(current.Map);}catch(Exception){current.Map.Status="内置采集暂不可用";}
                     if(closed)return;
                     string vendor=Manufacturer(machine.Oem);
                     try{Oem(current.Map,vendor);}catch(Exception){}
@@ -169,13 +169,13 @@ namespace HardwarePanel
         public void Dispose()
         {
             closed=true;
-            if(Interlocked.CompareExchange(ref pending,2,0)==0)direct.Dispose();
+            if(Interlocked.CompareExchange(ref pending,2,0)==0 && direct!=null)direct.Dispose();
         }
         internal void Apply(Sample s,Preferences prefs)
         {
             var map=new SensorMap{Board=machine.Mainboard};
             map.NativeReadings(s);
-            bool native=prefs!=null && prefs.Eco && !prefs.Details && machine.Matched &&
+            bool native=prefs!=null && prefs.Efficient && !prefs.Details && machine.Matched &&
                 s.CpuTemp.HasValue && s.GpuTemp.HasValue && s.CpuRpm.HasValue && s.GpuRpm.HasValue && s.GpuLoad.HasValue &&
                 Array.TrueForAll(prefs.SensorKeys,string.IsNullOrEmpty);
             if(native){map.Resolve(s,prefs);return;}

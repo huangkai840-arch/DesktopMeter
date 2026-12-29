@@ -59,7 +59,7 @@ namespace HardwarePanel
             Displays.ReadMode(s,screen);
             if(sources==null)return s;
             nvidia.ReadInto(s);
-            try {board.ReadInto(s);} catch {s.EcStatus="机械革命传感器暂不可用";}
+            try {board.ReadInto(s,prefs==null||!prefs.Efficient||prefs.Details?0:(prefs.OnBattery||prefs.Quiet?7700:3700));} catch {s.EcStatus="机械革命传感器暂不可用";}
             sources.Apply(s,prefs);
 
             return s;

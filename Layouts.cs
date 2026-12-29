@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -25,15 +25,15 @@ namespace HardwarePanel
             var line=U.Grid(25,-1,30);
             U.Place(line,U.Icon(icon,U.Teal,18));
             U.Place(line,U.T(text,15,U.White,true),1);
-            U.Place(line,U.Btn(U.Icon("close",U.Muted,16),"关闭",close,30,30),2);
+            U.Place(line,U.Btn(U.Icon("close",U.Muted,16),L.T("关闭窗口"),close,30,30),2);
             return line;
         }
         internal static Border Page(Preferences options,Action<int> choose,Action<bool> economy,Action<bool> follow,Action dismiss)
         {
             string[] icons={"grid","play","laptop","mini","display"};
-            string[] info={"保留原来的布局与自选项目","前台帧率、平均帧时、温度与负载","网络曲线、CPU 与内存","单行网速条，双击展开精简面板","移到副屏，展示网络与硬件数据"};
-            var host=U.Stack(false,Heading("layers","显示方案",dismiss));
-            host.Children.Add(U.Pad(U.T("每套方案单独记住自选数据。",12,U.Muted),0,6,0,12));
+            string[] info={L.T("保留原来的布局与自选项目"),L.T("前台帧率、平均帧时、温度与负载"),L.T("网络曲线、CPU 与内存"),L.T("单行网速条，双击展开精简面板"),L.T("移到副屏，展示网络与硬件数据")};
+            var host=U.Stack(false,Heading("layers",L.T("显示方案"),dismiss));
+            host.Children.Add(U.Pad(U.T(L.T("每套方案单独记住自选数据。"),12,U.Muted),0,6,0,12));
             for(int i=0;i<Names.Length;i++)
             {
                 int index=i;
@@ -47,9 +47,9 @@ namespace HardwarePanel
                 button.ToolTip=null;host.Children.Add(U.Pad(button,0,0,0,5));
             }
             host.Children.Add(U.Pad(U.RuleH(),0,9,0,9));
-            host.Children.Add(Switch("刷新率跟随小窗所在屏幕",options.Follow,follow));
-            host.Children.Add(Switch("节能采样",options.Eco,economy));
-            var note=U.T("节能时优先使用齐全的原厂读数，减少重复采集。报警和手动绑定保持有效。",11.5,U.Muted);
+            host.Children.Add(Switch(L.T("刷新率跟随小窗所在屏幕"),options.Follow,follow));
+            var power=Switch(L.T("节能采样"),options.Efficient,economy);power.IsEnabled=!options.OnBattery;host.Children.Add(power);
+            var note=U.T(options.OnBattery?L.T("当前使用电池，节能采样已自动开启。"):L.T("节能时优先使用齐全的原厂读数，减少重复采集。报警和手动绑定保持有效。"),11.5,U.Muted);
             note.TextWrapping=TextWrapping.Wrap;note.LineHeight=18;
             host.Children.Add(U.Pad(note,2,6,2,2));
             var page=U.Box(host,U.Top,14,14,12,U.Track);page.Width=354;return page;
@@ -59,7 +59,7 @@ namespace HardwarePanel
             var line=U.Grid(-1,62);line.Width=306;
             U.Place(line,U.T(title,12.5,U.Text));
             var value=U.Place(line,U.Right(U.T("",12,U.Teal,true)),1);
-            Action draw=delegate{value.Text=enabled?"已开启":"已关闭";value.Foreground=enabled?U.Teal:U.Muted;};
+            Action draw=delegate{value.Text=enabled?L.T("已开启"):L.T("已关闭");value.Foreground=enabled?U.Teal:U.Muted;};
             draw();
             return U.Btn(line,title,delegate{enabled=!enabled;draw();apply(enabled);},324,32);
         }

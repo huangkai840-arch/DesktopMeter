@@ -18,11 +18,12 @@ namespace HardwarePanel
     }
     internal static class Displays
     {
-        internal const int Auto=0,Primary=-2,Secondary=-1;
+        internal const int Auto=0,Primary=-2,Secondary=-1,Dashboard=-3;
         internal static bool Parse(string[] args,out int target)
         {
             target=Auto;
             if(args.Length==0)return true;
+            if(args.Length==1&&args[0].Equals("--dashboard",StringComparison.OrdinalIgnoreCase)){target=Dashboard;return true;}
             string word;
             if(args.Length==2 && args[0].Equals("--screen",StringComparison.OrdinalIgnoreCase))word=args[1];
             else if(args.Length==1 && args[0].StartsWith("--screen=",StringComparison.OrdinalIgnoreCase))word=args[0].Substring(9);
@@ -52,7 +53,7 @@ namespace HardwarePanel
         internal static void ReadMode(Sample s,DisplaySlot screen)
         {
             var mode=new Native.Mode{Size=220};
-            s.Display=screen==null?"主屏":"屏幕 "+screen.Number+(screen.Primary?" · 主屏":" · 副屏");
+            s.Display=screen==null?L.T("主屏"):L.T("屏幕 ")+screen.Number+(screen.Primary?L.T(" · 主屏"):L.T(" · 副屏"));
             if(screen!=null && screen.Device==null){
                 s.Width=screen.Width;s.Height=screen.Height;s.Hz=screen.Hz;return;
             }
